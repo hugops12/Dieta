@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="pt-BR" class="scroll-smooth">
 <head>
@@ -81,7 +82,7 @@
               <div class="flex items-center gap-2">
                 <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">NutriStock</h1>
                 <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  Plano 2 Semanas
+                  Plano Semanal (7 Dias)
                 </span>
               </div>
               <p class="text-xs text-slate-400">
@@ -127,8 +128,9 @@
             <button onclick="triggerImport()" title="Importar Backup JSON" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition text-xs flex items-center gap-1.5">
               <i class="fa-solid fa-upload"></i>
             </button>
-            <button onclick="openResetConfirm()" title="Restaurar Dados Padrão" class="p-2 rounded-lg bg-slate-800 hover:bg-rose-900/60 text-slate-400 hover:text-rose-300 transition text-xs">
+            <button onclick="openResetConfirm()" title="Resetar Semana / Repor Estoque Semanal" class="p-2 rounded-lg bg-slate-800 hover:bg-rose-900/60 text-slate-400 hover:text-rose-300 transition text-xs flex items-center gap-1.5">
               <i class="fa-solid fa-rotate-left"></i>
+              <span class="hidden xl:inline">Resetar Semana</span>
             </button>
             <input type="file" id="import-file-input" accept=".json" class="hidden" onchange="importData(event)" />
           </div>
@@ -238,9 +240,26 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- ABA 2: ESTOQUE (2 SEMANAS) & LISTA DE COMPRAS                       -->
+    <!-- ABA 2: ESTOQUE SEMANAL (7 DIAS) & LISTA DE COMPRAS                  -->
     <!-- =================================================================== -->
     <section id="view-stock" class="hidden space-y-6">
+      <!-- Banner Ciclo Semanal -->
+      <div class="bg-slate-900 text-white rounded-2xl p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-slate-800">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+            <i class="fa-solid fa-calendar-week text-lg"></i>
+          </div>
+          <div>
+            <h2 class="font-bold text-sm sm:text-base">Ciclo Semanal (7 Dias)</h2>
+            <p class="text-xs text-slate-300">Metas calculadas para 1 semana completa da dieta do Hugo Crispim.</p>
+          </div>
+        </div>
+        <button onclick="openResetConfirm()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-slate-700 transition flex items-center justify-center gap-2 shrink-0">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span>Repor Estoque Semanal</span>
+        </button>
+      </div>
+
       <!-- Cards de Resumo do Estoque -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
@@ -249,34 +268,34 @@
             <i class="fa-solid fa-clipboard-list text-slate-400"></i>
           </div>
           <div id="stat-total-items" class="text-2xl font-extrabold text-slate-800">0</div>
-          <div class="text-[11px] text-slate-400 mt-0.5">Base para 14 dias</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Base semanal (7 dias)</div>
         </div>
 
         <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
           <div class="flex items-center justify-between text-emerald-600 text-xs font-medium mb-1">
-            <span>Estoque OK</span>
+            <span>Estoque OK (&gt;50%)</span>
             <i class="fa-solid fa-circle-check"></i>
           </div>
           <div id="stat-ok-items" class="text-2xl font-extrabold text-emerald-600">0</div>
-          <div class="text-[11px] text-slate-400 mt-0.5">Acima de 25% da meta</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Acima de 50% da meta</div>
         </div>
 
         <div class="bg-white rounded-2xl p-4 border border-amber-200 bg-amber-50/30 shadow-sm">
           <div class="flex items-center justify-between text-amber-600 text-xs font-medium mb-1">
-            <span>Acabando (&lt;25%)</span>
+            <span>Atenção (&le;50%)</span>
             <i class="fa-solid fa-triangle-exclamation"></i>
           </div>
           <div id="stat-low-items" class="text-2xl font-extrabold text-amber-600">0</div>
-          <div class="text-[11px] text-amber-700/70 mt-0.5">Atenção para reposição</div>
+          <div class="text-[11px] text-amber-700/70 mt-0.5">Metade da semana usada</div>
         </div>
 
         <div class="bg-white rounded-2xl p-4 border border-rose-200 bg-rose-50/30 shadow-sm">
           <div class="flex items-center justify-between text-rose-600 text-xs font-medium mb-1">
-            <span>Zerados</span>
+            <span>Acabando / Falta</span>
             <i class="fa-solid fa-circle-xmark"></i>
           </div>
           <div id="stat-empty-items" class="text-2xl font-extrabold text-rose-600">0</div>
-          <div class="text-[11px] text-rose-700/70 mt-0.5">Incluir nas compras</div>
+          <div class="text-[11px] text-rose-700/70 mt-0.5">Abaixo de 25% ou zerados</div>
         </div>
       </div>
 
@@ -303,7 +322,7 @@
               class="px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 transition flex items-center gap-1.5"
             >
               <i class="fa-solid fa-filter"></i>
-              <span>Apenas em falta / acabando</span>
+              <span>Apenas abaixo da meta semanal</span>
             </button>
 
             <button
@@ -318,8 +337,8 @@
               onclick="openShoppingListModal()"
               class="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition flex items-center gap-1.5"
             >
-              <i class="fa-solid fa-cart-shopping"></i>
-              <span>Lista de Compras Automática</span>
+              <i class="fa-brands fa-whatsapp text-sm"></i>
+              <span>Lista de Compras Semanal</span>
             </button>
           </div>
         </div>
@@ -460,8 +479,8 @@
         <div class="flex items-center gap-2.5">
           <i class="fa-solid fa-cart-shopping text-lg"></i>
           <div>
-            <h3 class="font-bold text-base sm:text-lg">Lista de Compras Automática</h3>
-            <p class="text-xs text-emerald-100">Baseada no plano de 2 semanas e no seu estoque atual</p>
+            <h3 class="font-bold text-base sm:text-lg">Lista de Compras Semanal (7 Dias)</h3>
+            <p class="text-xs text-emerald-100">Baseada na meta semanal e no seu estoque atual</p>
           </div>
         </div>
         <button onclick="closeModal('shopping-modal')" class="p-2 rounded-lg bg-emerald-800/70 hover:bg-emerald-800 text-white transition">
@@ -473,10 +492,10 @@
       <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <button id="shop-mode-missing" onclick="setShoppingMode('missing')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white transition">
-            Repor o que falta (2 sem)
+            Repor o que falta (Semana)
           </button>
           <button id="shop-mode-full" onclick="setShoppingMode('full')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 transition">
-            Lista completa (2 semanas)
+            Lista semanal completa (7 dias)
           </button>
         </div>
         <span id="shopping-count-label" class="text-xs font-semibold text-slate-500">0 itens</span>
@@ -546,11 +565,11 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Qtd. Atual</label>
-            <input type="number" id="new-item-current" required min="0" step="any" value="500" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <input type="number" id="new-item-current" required min="0" step="any" value="250" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Meta (2 Semanas)</label>
-            <input type="number" id="new-item-target" required min="1" step="any" value="1000" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Meta Semanal (7 Dias)</label>
+            <input type="number" id="new-item-target" required min="1" step="any" value="500" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
           </div>
         </div>
 
@@ -775,62 +794,62 @@
       }
     };
 
-    // Estoque Inicial dimensionado para 2 Semanas (14 dias)
+    // Estoque Inicial dimensionado para 1 Semana (7 dias)
     const DEFAULT_STOCK = [
-      // Carnes & Ovos
-      { id: "ovos", name: "Ovos de galinha", category: "Carnes & Ovos", current: 30, target: 30, unit: "und", step: 1 },
-      { id: "frango", name: "Filé / Peito de frango cru", category: "Carnes & Ovos", current: 3500, target: 3500, unit: "g", step: 100 },
-      { id: "carne", name: "Patinho / Alcatra sem gordura cru", category: "Carnes & Ovos", current: 2000, target: 2000, unit: "g", step: 100 },
-      { id: "tilapia", name: "Filé de tilápia cru", category: "Carnes & Ovos", current: 1200, target: 1200, unit: "g", step: 100 },
-      { id: "atum", name: "Atum natural em lata", category: "Carnes & Ovos", current: 2, target: 2, unit: "und", step: 1 },
+      // Açougue, Peixaria & Ovos
+      { id: "ovos", name: "Ovos de galinha", category: "Carnes & Ovos", current: 15, target: 15, unit: "und", step: 1 },
+      { id: "frango", name: "Filé / Peito de frango cru", category: "Carnes & Ovos", current: 1750, target: 1750, unit: "g", step: 100 },
+      { id: "carne", name: "Patinho / Alcatra sem gordura cru", category: "Carnes & Ovos", current: 900, target: 900, unit: "g", step: 100 },
+      { id: "tilapia", name: "Filé de tilápia cru", category: "Carnes & Ovos", current: 600, target: 600, unit: "g", step: 100 },
+      { id: "atum", name: "Atum natural em lata", category: "Carnes & Ovos", current: 1, target: 1, unit: "und", step: 1 },
 
       // Laticínios & Suplementos
-      { id: "whey", name: "Whey protein isolado", category: "Laticínios & Suplementos", current: 900, target: 900, unit: "g", step: 30 },
-      { id: "leite", name: "Leite desnatado UHT", category: "Laticínios & Suplementos", current: 3000, target: 3000, unit: "ml", step: 250 },
-      { id: "requeijao", name: "Requeijão light zero lactose", category: "Laticínios & Suplementos", current: 400, target: 400, unit: "g", step: 30 },
-      { id: "queijominas", name: "Queijo minas frescal zero lactose", category: "Laticínios & Suplementos", current: 400, target: 400, unit: "g", step: 20 },
-      { id: "cottage", name: "Queijo cottage zero lactose", category: "Laticínios & Suplementos", current: 250, target: 250, unit: "g", step: 30 },
-      { id: "iogurte", name: "Iogurte natural sem lactose", category: "Laticínios & Suplementos", current: 4, target: 4, unit: "und", step: 1 },
+      { id: "whey", name: "Whey protein isolado", category: "Laticínios & Suplementos", current: 210, target: 210, unit: "g", step: 30 },
+      { id: "leite", name: "Leite desnatado UHT", category: "Laticínios & Suplementos", current: 1500, target: 1500, unit: "ml", step: 250 },
+      { id: "requeijao", name: "Requeijão light zero lactose", category: "Laticínios & Suplementos", current: 200, target: 200, unit: "g", step: 30 },
+      { id: "queijominas", name: "Queijo minas frescal zero lactose", category: "Laticínios & Suplementos", current: 200, target: 200, unit: "g", step: 20 },
+      { id: "cottage", name: "Queijo cottage zero lactose", category: "Laticínios & Suplementos", current: 150, target: 150, unit: "g", step: 30 },
+      { id: "iogurte", name: "Iogurte natural sem lactose", category: "Laticínios & Suplementos", current: 2, target: 2, unit: "und", step: 1 },
 
       // Hortifrúti (Legumes & Verduras)
-      { id: "abobrinha", name: "Abobrinha italiana", category: "Hortifrúti (Legumes)", current: 2000, target: 2000, unit: "g", step: 100 },
-      { id: "cenoura", name: "Cenoura", category: "Hortifrúti (Legumes)", current: 1300, target: 1300, unit: "g", step: 100 },
-      { id: "chuchu", name: "Chuchu", category: "Hortifrúti (Legumes)", current: 1300, target: 1300, unit: "g", step: 100 },
-      { id: "beterraba", name: "Beterraba", category: "Hortifrúti (Legumes)", current: 1000, target: 1000, unit: "g", step: 100 },
-      { id: "alface", name: "Alface (crespa/lisa/americana)", category: "Hortifrúti (Legumes)", current: 5, target: 5, unit: "und", step: 1 },
-      { id: "tomate", name: "Tomate", category: "Hortifrúti (Legumes)", current: 2000, target: 2000, unit: "g", step: 100 },
-      { id: "pepino", name: "Pepino", category: "Hortifrúti (Legumes)", current: 5, target: 5, unit: "und", step: 1 },
-      { id: "couve", name: "Couve manteiga", category: "Hortifrúti (Legumes)", current: 2, target: 2, unit: "maços", step: 1 },
-      { id: "repolho", name: "Repolho", category: "Hortifrúti (Legumes)", current: 1, target: 1, unit: "und", step: 1 },
+      { id: "abobrinha", name: "Abobrinha italiana", category: "Hortifrúti (Legumes)", current: 1000, target: 1000, unit: "g", step: 100 },
+      { id: "cenoura", name: "Cenoura", category: "Hortifrúti (Legumes)", current: 650, target: 650, unit: "g", step: 50 },
+      { id: "chuchu", name: "Chuchu", category: "Hortifrúti (Legumes)", current: 650, target: 650, unit: "g", step: 50 },
+      { id: "beterraba", name: "Beterraba", category: "Hortifrúti (Legumes)", current: 500, target: 500, unit: "g", step: 50 },
+      { id: "alface", name: "Alface (crespa/lisa/americana)", category: "Hortifrúti (Legumes)", current: 3, target: 3, unit: "und", step: 1 },
+      { id: "tomate", name: "Tomate", category: "Hortifrúti (Legumes)", current: 1000, target: 1000, unit: "g", step: 100 },
+      { id: "pepino", name: "Pepino", category: "Hortifrúti (Legumes)", current: 3, target: 3, unit: "und", step: 1 },
+      { id: "couve", name: "Couve manteiga", category: "Hortifrúti (Legumes)", current: 1, target: 1, unit: "maços", step: 1 },
+      { id: "repolho", name: "Repolho", category: "Hortifrúti (Legumes)", current: 400, target: 400, unit: "g", step: 100 },
 
       // Hortifrúti (Frutas)
-      { id: "banana", name: "Banana prata", category: "Hortifrúti (Frutas)", current: 15, target: 15, unit: "und", step: 1 },
-      { id: "maca", name: "Maçã argentina", category: "Hortifrúti (Frutas)", current: 10, target: 10, unit: "und", step: 1 },
-      { id: "mamao", name: "Mamão papaia", category: "Hortifrúti (Frutas)", current: 4, target: 4, unit: "und", step: 1 },
-      { id: "morango", name: "Morango", category: "Hortifrúti (Frutas)", current: 3, target: 3, unit: "bandejas", step: 1 },
-      { id: "abacate", name: "Abacate", category: "Hortifrúti (Frutas)", current: 3, target: 3, unit: "und", step: 1 },
-      { id: "ameixa", name: "Ameixa crua", category: "Hortifrúti (Frutas)", current: 6, target: 6, unit: "und", step: 1 },
-      { id: "manga", name: "Manga Palmer", category: "Hortifrúti (Frutas)", current: 3, target: 3, unit: "und", step: 1 },
+      { id: "banana", name: "Banana prata", category: "Hortifrúti (Frutas)", current: 7, target: 7, unit: "und", step: 1 },
+      { id: "maca", name: "Maçã argentina", category: "Hortifrúti (Frutas)", current: 5, target: 5, unit: "und", step: 1 },
+      { id: "mamao", name: "Mamão papaia", category: "Hortifrúti (Frutas)", current: 2, target: 2, unit: "und", step: 1 },
+      { id: "morango", name: "Morango", category: "Hortifrúti (Frutas)", current: 450, target: 450, unit: "g", step: 150 },
+      { id: "abacate", name: "Abacate", category: "Hortifrúti (Frutas)", current: 450, target: 450, unit: "g", step: 150 },
+      { id: "ameixa", name: "Ameixa crua", category: "Hortifrúti (Frutas)", current: 3, target: 3, unit: "und", step: 1 },
+      { id: "manga", name: "Manga Palmer", category: "Hortifrúti (Frutas)", current: 1.5, target: 1.5, unit: "und", step: 0.5 },
 
-      // Carboidratos & Grãos
-      { id: "arroz", name: "Arroz branco cru", category: "Carboidratos & Grãos", current: 1000, target: 1000, unit: "g", step: 100 },
-      { id: "macarrao", name: "Macarrão integral cru", category: "Carboidratos & Grãos", current: 500, target: 500, unit: "g", step: 100 },
-      { id: "batatadoce", name: "Batata-doce crua", category: "Carboidratos & Grãos", current: 2000, target: 2000, unit: "g", step: 100 },
-      { id: "mandioca", name: "Mandioca / Aipim", category: "Carboidratos & Grãos", current: 1000, target: 1000, unit: "g", step: 100 },
-      { id: "feijao", name: "Feijão carioca / preto cru", category: "Carboidratos & Grãos", current: 1000, target: 1000, unit: "g", step: 100 },
-      { id: "cuscuz", name: "Flocão de milho (cuscuz)", category: "Carboidratos & Grãos", current: 500, target: 500, unit: "g", step: 50 },
-      { id: "paointegral", name: "Pão de forma integral", category: "Carboidratos & Grãos", current: 16, target: 16, unit: "fatias", step: 2 },
-      { id: "rap10", name: "Pão tipo folha / Rap10", category: "Carboidratos & Grãos", current: 10, target: 10, unit: "und", step: 1 },
-      { id: "paofrances", name: "Pão francês", category: "Carboidratos & Grãos", current: 8, target: 8, unit: "und", step: 1 },
-      { id: "torrada", name: "Torrada tradicional", category: "Carboidratos & Grãos", current: 160, target: 160, unit: "g", step: 40 },
-      { id: "tapioca", name: "Goma de tapioca", category: "Carboidratos & Grãos", current: 500, target: 500, unit: "g", step: 50 },
-      { id: "aveia", name: "Aveia em flocos / farinha", category: "Carboidratos & Grãos", current: 250, target: 250, unit: "g", step: 30 },
+      // Carboidratos, Grãos & Padaria
+      { id: "arroz", name: "Arroz branco cru", category: "Carboidratos & Grãos", current: 500, target: 500, unit: "g", step: 50 },
+      { id: "macarrao", name: "Macarrão integral cru", category: "Carboidratos & Grãos", current: 250, target: 250, unit: "g", step: 50 },
+      { id: "batatadoce", name: "Batata-doce crua", category: "Carboidratos & Grãos", current: 900, target: 900, unit: "g", step: 100 },
+      { id: "mandioca", name: "Mandioca / Aipim", category: "Carboidratos & Grãos", current: 500, target: 500, unit: "g", step: 100 },
+      { id: "feijao", name: "Feijão carioca / preto cru", category: "Carboidratos & Grãos", current: 350, target: 350, unit: "g", step: 50 },
+      { id: "cuscuz", name: "Flocão de milho (cuscuz)", category: "Carboidratos & Grãos", current: 250, target: 250, unit: "g", step: 50 },
+      { id: "paointegral", name: "Pão de forma integral", category: "Carboidratos & Grãos", current: 250, target: 250, unit: "g", step: 50 },
+      { id: "rap10", name: "Pão tipo folha / Rap10", category: "Carboidratos & Grãos", current: 5, target: 5, unit: "und", step: 1 },
+      { id: "paofrances", name: "Pão francês", category: "Carboidratos & Grãos", current: 4, target: 4, unit: "und", step: 1 },
+      { id: "torrada", name: "Torrada tradicional", category: "Carboidratos & Grãos", current: 80, target: 80, unit: "g", step: 20 },
+      { id: "tapioca", name: "Goma de tapioca hidratada", category: "Carboidratos & Grãos", current: 250, target: 250, unit: "g", step: 50 },
+      { id: "aveia", name: "Aveia em flocos / farinha", category: "Carboidratos & Grãos", current: 150, target: 150, unit: "g", step: 30 },
 
       // Mercearia & Temperos
-      { id: "cafe", name: "Café em pó", category: "Mercearia & Temperos", current: 500, target: 500, unit: "g", step: 50 },
-      { id: "azeite", name: "Azeite de oliva extravirgem", category: "Mercearia & Temperos", current: 500, target: 500, unit: "ml", step: 20 },
-      { id: "oleococo", name: "Óleo de coco", category: "Mercearia & Temperos", current: 200, target: 200, unit: "ml", step: 15 },
-      { id: "cebola", name: "Cebola branca", category: "Mercearia & Temperos", current: 4, target: 4, unit: "und", step: 1 }
+      { id: "cafe", name: "Café em pó", category: "Mercearia & Temperos", current: 150, target: 150, unit: "g", step: 25 },
+      { id: "azeite", name: "Azeite de oliva extravirgem", category: "Mercearia & Temperos", current: 250, target: 250, unit: "ml", step: 20 },
+      { id: "oleococo", name: "Óleo de coco", category: "Mercearia & Temperos", current: 100, target: 100, unit: "ml", step: 15 },
+      { id: "cebola", name: "Cebola branca", category: "Mercearia & Temperos", current: 2, target: 2, unit: "und", step: 1 }
     ];
 
     // Estrutura das 4 Refeições com suas 5 Variações Oficiais
@@ -861,7 +880,7 @@
               { id: "bf2_2", name: "Crepioca (1 ovo + 20g tapioca + 18g aveia)", measure: "1 unidade pronta", group: 12, multiplier: 2, stockId: "tapioca", deduct: 20 },
               { id: "bf2_3", name: "Peito de frango desfiado", measure: "2 col. sopa cheias (50g)", group: 4, multiplier: 1, stockId: "frango", deduct: 70 },
               { id: "bf2_4", name: "Queijo tipo cottage zero lactose", measure: "1 col. sopa cheia (30g)", group: 13, multiplier: 0.5, stockId: "cottage", deduct: 30 },
-              { id: "bf2_5", name: "Morango", measure: "10 unidades (200g)", group: 9, multiplier: 1, stockId: "morango", deduct: 0.7 }
+              { id: "bf2_5", name: "Morango", measure: "10 unidades (200g)", group: 9, multiplier: 1, stockId: "morango", deduct: 200 }
             ]
           },
           {
@@ -952,7 +971,7 @@
               { id: "ln5_2", name: "Arroz branco cozido", measure: "4 col. sopa cheias (100g)", group: 5, multiplier: 4, stockId: "arroz", deduct: 40 },
               { id: "ln5_3", name: "Feijão carioca cozido", measure: "1 concha peq cheia (65g)", group: 6, multiplier: 1, stockId: "feijao", deduct: 35 },
               { id: "ln5_4", name: "Cenoura (75g) + Abobrinha (140g)", measure: "2 porções combinadas", group: 3, multiplier: 2, stockId: "cenoura", deduct: 80 },
-              { id: "ln5_5", name: "Salada crua + 1 fio de azeite", measure: "À vontade", group: 2, multiplier: 1, stockId: "repolho", deduct: 0.1 }
+              { id: "ln5_5", name: "Salada crua + 1 fio de azeite", measure: "À vontade", group: 2, multiplier: 1, stockId: "repolho", deduct: 40 }
             ]
           }
         ]
@@ -970,10 +989,26 @@
             name: "1. Sanduíche Natural de Frango Completo",
             items: [
               { id: "sn1_1", name: "Peito de frango desfiado", measure: "100g (4 col. sopa cheias)", group: 4, multiplier: 2, stockId: "frango", deduct: 140 },
-              { id: "sn1_2", name: "Pão de forma integral", measure: "2 fatias (50g)", group: 12, multiplier: 2, stockId: "paointegral", deduct: 2 },
+              { id: "sn1_2", name: "Pão de forma integral", measure: "2 fatias (50g)", group: 12, multiplier: 2, stockId: "paointegral", deduct: 50 },
               { id: "sn1_3", name: "Requeijão light zero lactose", measure: "1 col. sopa (30g)", group: 13, multiplier: 0.5, stockId: "requeijao", deduct: 30 },
               { id: "sn1_4", name: "Queijo minas frescal zero lactose", measure: "1 fatia pequena (20g)", group: 13, multiplier: 0.5, stockId: "queijominas", deduct: 20 },
               { id: "sn1_5", name: "Salada (alface, tomate, pepino, cenoura)", measure: "À vontade no lanche", group: 2, multiplier: 1, stockId: "tomate", deduct: 60 }
+            ]
+          },
+          {
+            name: "2. Vitamina Proteica de Abacate + Whey",
+            items: [
+              { id: "sn2_1", name: "Abacate", measure: "0.5 und pequena (185g)", group: 10, multiplier: 1, stockId: "abacate", deduct: 185 },
+              { id: "sn2_2", name: "Leite de vaca desnatado UHT", measure: "2 copos amer. peq (330ml)", group: 13, multiplier: 1, stockId: "leite", deduct: 330 },
+              { id: "sn2_3", name: "Whey protein isolado", measure: "1 medidor (30g)", group: 14, multiplier: 1, stockId: "whey", deduct: 30 }
+            ]
+          },
+          {
+            name: "3. Bowl de Iogurte sem Lactose + Whey + Morangos",
+            items: [
+              { id: "sn3_1", name: "Iogurte natural sem lactose", measure: "1 unidade (170ml - 200ml)", group: 13, multiplier: 1, stockId: "iogurte", deduct: 1 },
+              { id: "sn3_2", name: "Whey protein isolado", measure: "1 medidor (23g a 30g)", group: 14, multiplier: 1, stockId: "whey", deduct: 25 },
+              { id: "sn3_3", name: "Morango (ou outra fruta Grupo 9)", measure: "10 unidades (200g)", group: 9, multiplier: 1, stockId: "morango", deduct: 200 }
             ]
           },
           {
@@ -1049,7 +1084,7 @@
             name: "4. Hambúrguer Caseiro Fit (Receita Nutri) + Salada",
             items: [
               { id: "dn4_1", name: "Patinho moído (base do hambúrguer)", measure: "100g a 150g", group: 4, multiplier: 2, stockId: "carne", deduct: 150 },
-              { id: "dn4_2", name: "Pão integral / Pão francês (montagem)", measure: "1 und ou 2 fatias", group: 12, multiplier: 2, stockId: "paointegral", deduct: 2 },
+              { id: "dn4_2", name: "Pão integral / Pão francês (montagem)", measure: "1 und ou 2 fatias", group: 12, multiplier: 2, stockId: "paointegral", deduct: 50 },
               { id: "dn4_3", name: "Queijo tipo cottage zero lactose", measure: "1 col. sopa (25g)", group: 13, multiplier: 0.5, stockId: "cottage", deduct: 25 },
               { id: "dn4_4", name: "Alface + Tomate + Cebola + Aveia", measure: "Montagem completa", group: 2, multiplier: 1, stockId: "tomate", deduct: 100 }
             ]
@@ -1200,7 +1235,7 @@
     // 2. ESTADO DA APLICAÇÃO & PERSISTÊNCIA (LOCALSTORAGE)
     // =========================================================================
 
-    const STORAGE_KEY = "nutristock_hugo_crispim_v1";
+    const STORAGE_KEY = "dieta_hugo_semanal_v1";
 
     let appState = {
       waterCurrent: 0,
@@ -1786,7 +1821,7 @@
     }
 
     function renderStock() {
-      // 1. Atualizar Cards de Estatísticas
+      // 1. Atualizar Cards de Estatísticas (Semanal)
       const total = appState.stock.length;
       let ok = 0;
       let low = 0;
@@ -1794,8 +1829,8 @@
 
       appState.stock.forEach((item) => {
         const ratio = item.target > 0 ? item.current / item.target : 1;
-        if (item.current <= 0) empty++;
-        else if (ratio < 0.25) low++;
+        if (item.current <= 0 || ratio < 0.25) empty++;
+        else if (ratio <= 0.5) low++;
         else ok++;
       });
 
@@ -1830,7 +1865,7 @@
       const filtered = appState.stock.filter((item) => {
         const matchCat = selectedCategory === "Todas" || item.category === selectedCategory;
         const matchSearch = item.name.toLowerCase().includes(query);
-        const matchLow = !onlyLowStockFilter || item.current / item.target < 0.25;
+        const matchLow = !onlyLowStockFilter || item.current < item.target;
         return matchCat && matchSearch && matchLow;
       });
 
@@ -1860,8 +1895,12 @@
             statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Zerado</span>`;
             borderClass = "border-rose-300 bg-rose-50/10";
           } else if (ratio < 0.25) {
+            barColor = "bg-rose-500";
+            statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Acabando</span>`;
+            borderClass = "border-rose-300 bg-rose-50/10";
+          } else if (ratio <= 0.5) {
             barColor = "bg-amber-500";
-            statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Acabando</span>`;
+            statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Atenção</span>`;
             borderClass = "border-amber-300 bg-amber-50/10";
           }
 
@@ -1880,7 +1919,7 @@
                 <div class="mt-3">
                   <div class="flex justify-between text-xs mb-1">
                     <span class="font-bold text-slate-700">${item.current} ${item.unit}</span>
-                    <span class="text-slate-400">Meta 2 sem: ${item.target} ${item.unit}</span>
+                    <span class="text-slate-400">Meta semanal: ${item.target} ${item.unit}</span>
                   </div>
                   <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                     <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
@@ -1920,9 +1959,9 @@
                 <button
                   onclick="refillStockItem('${item.id}')"
                   class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 transition"
-                  title="Completar para 2 semanas"
+                  title="Completar meta semanal (7 dias)"
                 >
-                  Completar 2 sem
+                  Completar semana
                 </button>
               </div>
             </div>
@@ -2023,9 +2062,9 @@
         }));
       }
 
-      // Modo 'missing': itens abaixo de 50% da meta ou zerados, calculando quanto falta para 2 semanas
+      // Modo 'missing': itens abaixo da meta semanal, calculando quanto falta para 7 dias
       return appState.stock
-        .filter((item) => item.current < item.target * 0.5 || item.current === 0)
+        .filter((item) => item.current < item.target)
         .map((item) => ({
           name: item.name,
           category: item.category,
@@ -2043,8 +2082,8 @@
         body.innerHTML = `
           <div class="text-center py-10 space-y-2">
             <i class="fa-solid fa-circle-check text-4xl text-emerald-500"></i>
-            <p class="font-bold text-slate-700">Seu estoque está bem abastecido!</p>
-            <p class="text-xs text-slate-500">Nenhum item está abaixo de 50% da meta de 2 semanas. Clique em "Lista completa" para ver tudo.</p>
+            <p class="font-bold text-slate-700">Seu estoque semanal está completo!</p>
+            <p class="text-xs text-slate-500">Todos os itens atingiram 100% da meta de 7 dias. Clique em "Lista semanal completa" para visualizar tudo.</p>
           </div>
         `;
         return;
@@ -2076,12 +2115,12 @@
 
       const headerTitle =
         shoppingModalMode === "missing"
-          ? "*LISTA DE COMPRAS - REPOSIÇÃO DIETA*"
-          : "*LISTA DE COMPRAS - DIETA (2 SEMANAS)*";
+          ? "*LISTA DE COMPRAS SEMANAL - REPOSIÇÃO*"
+          : "*LISTA DE COMPRAS SEMANAL COMPLETA (7 DIAS)*";
 
       const lines = [headerTitle, ""];
       items.forEach((item) => {
-        lines.push(`• ${item.name}: ${item.buyQty} ${item.unit}`);
+        lines.push(`* ${item.name}: ${item.buyQty} ${item.unit}`);
       });
 
       const finalText = lines.join("\n");
@@ -2255,9 +2294,9 @@
     }
 
     function openResetConfirm() {
-      document.getElementById("dialog-title").textContent = "Restaurar Padrão de 2 Semanas";
+      document.getElementById("dialog-title").textContent = "Resetar Semana / Repor Estoque";
       document.getElementById("dialog-message").textContent =
-        "Isso reabastecerá todo o estoque para a meta inicial de 14 dias e restaurará as refeições originais. Deseja continuar?";
+        "Isso reabastecerá todo o estoque para a meta semanal de 7 dias e restaurará as refeições originais. Deseja continuar?";
       document.getElementById("dialog-input-wrapper").classList.add("hidden");
 
       const confirmBtn = document.getElementById("dialog-confirm-btn");
@@ -2274,7 +2313,7 @@
         renderWater();
         switchTab(currentTab);
         closeModal("dialog-modal");
-        showToast("Estoque e plano restaurados para o padrão!", "success");
+        showToast("Estoque semanal (7 dias) e plano restaurados!", "success");
       };
       openModal("dialog-modal");
     }
@@ -2293,3 +2332,4 @@
   </script>
 </body>
 </html>
+```

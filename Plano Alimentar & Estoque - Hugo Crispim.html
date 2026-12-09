@@ -1,0 +1,2295 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NutriStock • Plano Alimentar & Estoque (Hugo Crispim)</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Font Awesome para ícones modernos -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Ajustes sutis de barra de rolagem e transições */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Toast / Notificação Flutuante (Substitui alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0"></div>
+
+  <!-- Cabeçalho Principal -->
+  <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-30 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3.5 gap-3">
+        <!-- Identidade e Dados do Paciente -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+              <i class="fa-solid fa-leaf text-lg"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">NutriStock</h1>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  Plano 2 Semanas
+                </span>
+              </div>
+              <p class="text-xs text-slate-400">
+                Paciente: <span class="text-slate-200 font-medium">Hugo Cardoso Crispim</span> • Nutri Ariane Almeida (CRN 1/20384)
+              </p>
+            </div>
+          </div>
+
+          <!-- Botões de Backup Mobile -->
+          <div class="flex md:hidden items-center gap-1.5">
+            <button onclick="exportData()" title="Exportar Backup JSON" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">
+              <i class="fa-solid fa-download"></i>
+            </button>
+            <button onclick="triggerImport()" title="Importar Backup JSON" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">
+              <i class="fa-solid fa-upload"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Barra de Navegação / Abas + Backup Desktop -->
+        <div class="flex items-center justify-between md:justify-end gap-2">
+          <nav class="flex bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 w-full md:w-auto overflow-x-auto no-scrollbar">
+            <button id="tab-btn-meals" onclick="switchTab('meals')" class="tab-btn flex-1 md:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 whitespace-nowrap bg-emerald-600 text-white shadow-sm">
+              <i class="fa-solid fa-utensils"></i>
+              <span>Refeições & Variações</span>
+            </button>
+            <button id="tab-btn-stock" onclick="switchTab('stock')" class="tab-btn flex-1 md:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 whitespace-nowrap text-slate-300 hover:text-white">
+              <i class="fa-solid fa-boxes-stacked"></i>
+              <span>Estoque & Compras</span>
+              <span id="nav-low-stock-badge" class="hidden px-1.5 py-0.2 text-[10px] rounded-full bg-amber-500 text-slate-950 font-bold">0</span>
+            </button>
+            <button id="tab-btn-recipes" onclick="switchTab('recipes')" class="tab-btn flex-1 md:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all flex items-center justify-center gap-2 whitespace-nowrap text-slate-300 hover:text-white">
+              <i class="fa-solid fa-book-open"></i>
+              <span>Receitas & Conversor</span>
+            </button>
+          </nav>
+
+          <!-- Controles de Backup Desktop -->
+          <div class="hidden md:flex items-center gap-1.5 pl-2 border-l border-slate-700">
+            <button onclick="exportData()" title="Exportar Backup JSON" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition text-xs flex items-center gap-1.5">
+              <i class="fa-solid fa-download"></i>
+            </button>
+            <button onclick="triggerImport()" title="Importar Backup JSON" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition text-xs flex items-center gap-1.5">
+              <i class="fa-solid fa-upload"></i>
+            </button>
+            <button onclick="openResetConfirm()" title="Restaurar Dados Padrão" class="p-2 rounded-lg bg-slate-800 hover:bg-rose-900/60 text-slate-400 hover:text-rose-300 transition text-xs">
+              <i class="fa-solid fa-rotate-left"></i>
+            </button>
+            <input type="file" id="import-file-input" accept=".json" class="hidden" onchange="importData(event)" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- =================================================================== -->
+    <!-- ABA 1: REFEIÇÕES & VARIAÇÕES                                        -->
+    <!-- =================================================================== -->
+    <section id="view-meals" class="space-y-6">
+      <!-- Painel Superior: Hidratação + Gerador de Cardápio + Progresso do Dia -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Card de Hidratação Diária -->
+        <div class="lg:col-span-7 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center border border-sky-100">
+                <i class="fa-solid fa-droplet"></i>
+              </div>
+              <div>
+                <h2 class="font-bold text-slate-800 text-sm sm:text-base">Hidratação Diária</h2>
+                <p class="text-xs text-slate-500">Acompanhe sua ingestão de água hoje</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-500">Meta:</span>
+              <button onclick="editWaterGoal()" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition flex items-center gap-1">
+                <span id="water-goal-display">3000</span> ml
+                <i class="fa-solid fa-pen text-[10px] text-slate-400"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Barra de Progresso Água -->
+          <div class="my-2">
+            <div class="flex justify-between text-xs font-semibold mb-1.5">
+              <span class="text-sky-700"><span id="water-current-display">0</span> ml ingeridos</span>
+              <span id="water-percent-display" class="text-slate-500">0%</span>
+            </div>
+            <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+              <div id="water-progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Botões Rápidos Água -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-slate-100">
+            <div class="flex items-center gap-2">
+              <button onclick="addWater(250)" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold text-xs border border-sky-200/70 transition active:scale-95">
+                + 250 ml
+              </button>
+              <button onclick="addWater(500)" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold text-xs shadow-sm transition active:scale-95">
+                + 500 ml
+              </button>
+            </div>
+            <button onclick="resetWater()" class="px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+              Zerar dia
+            </button>
+          </div>
+        </div>
+
+        <!-- Card de Cardápio Inteligente & Status Diário -->
+        <div class="lg:col-span-5 bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Planejamento Inteligente</span>
+              <span id="meals-completed-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200">
+                0/4 refeições hoje
+              </span>
+            </div>
+            <h2 class="font-bold text-base sm:text-lg leading-snug">Quer variar o cardápio sem sair da dieta?</h2>
+            <p class="text-xs text-slate-300 mt-1">
+              Sorteia combinações oficiais da sua tabela priorizando os ingredientes que você tem disponíveis no estoque.
+            </p>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-700/80 flex flex-wrap items-center gap-2">
+            <button onclick="generateVariedMenu()" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow-md transition flex items-center justify-center gap-2 active:scale-95">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>Gerar Cardápio Variado do Dia</span>
+            </button>
+            <button onclick="resetDailyMealsStatus()" title="Desmarcar refeições concluídas hoje" class="p-2.5 rounded-xl bg-slate-700/70 hover:bg-slate-700 text-slate-300 text-xs transition">
+              <i class="fa-solid fa-rotate"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dica de Interatividade -->
+      <div class="bg-emerald-50 border border-emerald-200/80 rounded-xl px-4 py-3 flex items-center justify-between gap-3 text-xs sm:text-sm text-emerald-900">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-circle-info text-emerald-600 text-base"></i>
+          <span>
+            <strong>Dica:</strong> Clique em <strong>qualquer alimento</strong> abaixo para abrir a lista completa de substituições equivalentes já calculadas para aquela refeição!
+          </span>
+        </div>
+      </div>
+
+      <!-- Grid dos 4 Cartões de Refeição -->
+      <div id="meals-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Renderizado dinamicamente via JS -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 2: ESTOQUE (2 SEMANAS) & LISTA DE COMPRAS                       -->
+    <!-- =================================================================== -->
+    <section id="view-stock" class="hidden space-y-6">
+      <!-- Cards de Resumo do Estoque -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+            <span>Itens Monitorados</span>
+            <i class="fa-solid fa-clipboard-list text-slate-400"></i>
+          </div>
+          <div id="stat-total-items" class="text-2xl font-extrabold text-slate-800">0</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Base para 14 dias</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between text-emerald-600 text-xs font-medium mb-1">
+            <span>Estoque OK</span>
+            <i class="fa-solid fa-circle-check"></i>
+          </div>
+          <div id="stat-ok-items" class="text-2xl font-extrabold text-emerald-600">0</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">Acima de 25% da meta</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-amber-200 bg-amber-50/30 shadow-sm">
+          <div class="flex items-center justify-between text-amber-600 text-xs font-medium mb-1">
+            <span>Acabando (&lt;25%)</span>
+            <i class="fa-solid fa-triangle-exclamation"></i>
+          </div>
+          <div id="stat-low-items" class="text-2xl font-extrabold text-amber-600">0</div>
+          <div class="text-[11px] text-amber-700/70 mt-0.5">Atenção para reposição</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-rose-200 bg-rose-50/30 shadow-sm">
+          <div class="flex items-center justify-between text-rose-600 text-xs font-medium mb-1">
+            <span>Zerados</span>
+            <i class="fa-solid fa-circle-xmark"></i>
+          </div>
+          <div id="stat-empty-items" class="text-2xl font-extrabold text-rose-600">0</div>
+          <div class="text-[11px] text-rose-700/70 mt-0.5">Incluir nas compras</div>
+        </div>
+      </div>
+
+      <!-- Barra de Ações, Busca e Filtros -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <!-- Busca -->
+          <div class="relative flex-1">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+            <input
+              type="text"
+              id="stock-search-input"
+              oninput="renderStock()"
+              placeholder="Buscar alimento no estoque (ex: frango, ovo, banana, whey...)"
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition"
+            />
+          </div>
+
+          <!-- Botões Principais Estoque -->
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="btn-filter-low"
+              onclick="toggleLowStockFilter()"
+              class="px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 transition flex items-center gap-1.5"
+            >
+              <i class="fa-solid fa-filter"></i>
+              <span>Apenas em falta / acabando</span>
+            </button>
+
+            <button
+              onclick="openNewStockItemModal()"
+              class="px-3.5 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-white transition flex items-center gap-1.5"
+            >
+              <i class="fa-solid fa-plus"></i>
+              <span>Novo Item</span>
+            </button>
+
+            <button
+              onclick="openShoppingListModal()"
+              class="px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition flex items-center gap-1.5"
+            >
+              <i class="fa-solid fa-cart-shopping"></i>
+              <span>Lista de Compras Automática</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Pílulas de Categoria -->
+        <div id="stock-category-pills" class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- Lista/Grid de Itens do Estoque -->
+      <div id="stock-items-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        <!-- Renderizado via JS -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 3: RECEITAS DA NUTRI & CONVERSOR CRU ↔ COZIDO                   -->
+    <!-- =================================================================== -->
+    <section id="view-recipes" class="hidden space-y-6">
+      <!-- Conversor Interativo Cru <-> Cozido -->
+      <div class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-md border border-slate-800">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div class="lg:w-5/12 space-y-1.5">
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-400">
+              <i class="fa-solid fa-scale-balanced"></i> Ferramenta de Marmitas
+            </span>
+            <h2 class="text-lg sm:text-xl font-bold">Conversor Rápido: Cru ↔ Cozido</h2>
+            <p class="text-xs sm:text-sm text-slate-300">
+              O plano prescreve os alimentos <strong>já prontos/cozidos</strong>. Use o conversor para saber exatamente quanto pesar cru antes de grelhar ou cozinhar.
+            </p>
+          </div>
+
+          <div class="lg:w-7/12 bg-slate-800/80 p-4 rounded-xl border border-slate-700 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Alimento</label>
+              <select id="conv-food" onchange="updateConverter()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="frango">Peito de Frango (Fator 0.72)</option>
+                <option value="carne">Patinho / Alcatra (Fator 0.70)</option>
+                <option value="tilapia">Filé de Tilápia (Fator 0.78)</option>
+                <option value="arroz">Arroz Branco / Integral (Fator 2.50)</option>
+                <option value="macarrao">Macarrão Integral (Fator 2.20)</option>
+                <option value="feijao">Feijão Carioca / Preto (Fator 2.10)</option>
+                <option value="batatadoce">Batata-Doce / Mandioca (Fator 0.90)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Peso Pronto/Cozido (g)</label>
+              <input
+                type="number"
+                id="conv-cooked-input"
+                value="150"
+                min="1"
+                oninput="updateConverter()"
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-xs sm:text-sm text-white font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+            </div>
+
+            <div class="bg-emerald-500/15 border border-emerald-500/30 rounded-xl p-2.5 text-center">
+              <div class="text-[11px] text-emerald-300 font-medium">Pesar CRU na balança:</div>
+              <div id="conv-raw-result" class="text-xl font-extrabold text-emerald-400">208 g</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Título Receitas -->
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-800">Receitas Oficiais do Plano Alimentar</h2>
+          <p class="text-xs sm:text-sm text-slate-500">Receitas prescritas pela Nutricionista Ariane Almeida com verificação automática do seu estoque</p>
+        </div>
+      </div>
+
+      <!-- Grid das 6 Receitas -->
+      <div id="recipes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Renderizado via JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="bg-white border-t border-slate-200 mt-12 py-5 px-4 text-center text-xs text-slate-500">
+    <p>Plano Alimentar de <strong>Hugo Cardoso Crispim</strong> • Prescrito por <strong>Nutricionista Ariane Almeida da Silva (CRN 1/Nº 20384)</strong></p>
+    <p class="mt-1 text-slate-400">Todos os dados são salvos automaticamente no navegador do seu dispositivo.</p>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: SUBSTITUIÇÕES DO GRUPO NUTRICIONAL                           -->
+  <!-- ===================================================================== -->
+  <div id="sub-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-fadeIn">
+      <!-- Header Modal -->
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-start justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="sub-modal-group-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+              Grupo
+            </span>
+            <span id="sub-modal-portion-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">
+              Porção
+            </span>
+          </div>
+          <h3 id="sub-modal-title" class="font-bold text-base sm:text-lg mt-1.5">Substituições Equivalentes</h3>
+          <p id="sub-modal-subtitle" class="text-xs text-slate-300 mt-0.5">Quantidades já multiplicadas para esta refeição</p>
+        </div>
+        <button onclick="closeModal('sub-modal')" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Filtro interno do Modal -->
+      <div class="px-5 py-3 bg-slate-50 border-b border-slate-200">
+        <input
+          type="text"
+          id="sub-modal-search"
+          oninput="filterSubModalList()"
+          placeholder="Filtrar opção de substituição..."
+          class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        />
+      </div>
+
+      <!-- Lista de Opções -->
+      <div id="sub-modal-list" class="p-5 overflow-y-auto space-y-2.5 flex-1">
+        <!-- Renderizado via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: LISTA DE COMPRAS AUTOMÁTICA (WHATSAPP)                       -->
+  <!-- ===================================================================== -->
+  <div id="shopping-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-emerald-700 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-cart-shopping text-lg"></i>
+          <div>
+            <h3 class="font-bold text-base sm:text-lg">Lista de Compras Automática</h3>
+            <p class="text-xs text-emerald-100">Baseada no plano de 2 semanas e no seu estoque atual</p>
+          </div>
+        </div>
+        <button onclick="closeModal('shopping-modal')" class="p-2 rounded-lg bg-emerald-800/70 hover:bg-emerald-800 text-white transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Modo da Lista -->
+      <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button id="shop-mode-missing" onclick="setShoppingMode('missing')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white transition">
+            Repor o que falta (2 sem)
+          </button>
+          <button id="shop-mode-full" onclick="setShoppingMode('full')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 transition">
+            Lista completa (2 semanas)
+          </button>
+        </div>
+        <span id="shopping-count-label" class="text-xs font-semibold text-slate-500">0 itens</span>
+      </div>
+
+      <!-- Lista Renderizada -->
+      <div id="shopping-list-body" class="p-5 overflow-y-auto space-y-2 flex-1 text-sm">
+        <!-- Renderizado via JS -->
+      </div>
+
+      <!-- Rodapé com Botão Copiar -->
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <button onclick="closeModal('shopping-modal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200 transition">
+          Fechar
+        </button>
+        <button onclick="copyShoppingListWhatsApp()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition flex items-center gap-2">
+          <i class="fa-brands fa-whatsapp text-base"></i>
+          <span>Copiar Lista em Tópicos (WhatsApp)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: NOVO ITEM NO ESTOQUE                                         -->
+  <!-- ===================================================================== -->
+  <div id="new-item-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="font-bold text-base">Adicionar Novo Item ao Estoque</h3>
+        <button onclick="closeModal('new-item-modal')" class="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveNewStockItem(event)" class="p-5 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Alimento</label>
+          <input type="text" id="new-item-name" required placeholder="Ex: Brócolis congelado" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Categoria</label>
+            <select id="new-item-cat" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Carnes & Ovos">Carnes & Ovos</option>
+              <option value="Laticínios & Suplementos">Laticínios & Suplementos</option>
+              <option value="Hortifrúti (Legumes)">Hortifrúti (Legumes)</option>
+              <option value="Hortifrúti (Frutas)">Hortifrúti (Frutas)</option>
+              <option value="Carboidratos & Grãos">Carboidratos & Grãos</option>
+              <option value="Mercearia & Temperos">Mercearia & Temperos</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Unidade</label>
+            <select id="new-item-unit" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="g">Gramas (g)</option>
+              <option value="und">Unidades (und)</option>
+              <option value="ml">Mililitros (ml)</option>
+              <option value="fatias">Fatias</option>
+              <option value="maços">Maços</option>
+              <option value="bandejas">Bandejas</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Qtd. Atual</label>
+            <input type="number" id="new-item-current" required min="0" step="any" value="500" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Meta (2 Semanas)</label>
+            <input type="number" id="new-item-target" required min="1" step="any" value="1000" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('new-item-modal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">
+            Salvar no Estoque
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: CONFIRMAÇÃO DE RESTAURAÇÃO / EDIÇÃO DE META ÁGUA             -->
+  <!-- ===================================================================== -->
+  <div id="dialog-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 p-5 space-y-4">
+      <h3 id="dialog-title" class="font-bold text-base text-slate-800">Confirmar</h3>
+      <p id="dialog-message" class="text-xs sm:text-sm text-slate-600"></p>
+      <div id="dialog-input-wrapper" class="hidden">
+        <input type="number" id="dialog-input" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('dialog-modal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">
+          Cancelar
+        </button>
+        <button id="dialog-confirm-btn" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT COMPLETO DA APLICAÇÃO                                      -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. BANCO DE DADOS OFICIAL DO PLANO ALIMENTAR (ARIANE ALMEIDA)
+    // =========================================================================
+
+    // Grupos de Substituição com base em 1 porção padrão da tabela
+    const SUBSTITUTION_GROUPS = {
+      1: {
+        name: "Grupo 1: Baixa Caloria",
+        items: [
+          { name: "Café coado", amount: 80, unit: "ml", measure: "1 xícara de café", stockId: "cafe" },
+          { name: "Chá Mate", amount: 180, unit: "ml", measure: "1 xícara de chá" },
+          { name: "Chá preto", amount: 180, unit: "ml", measure: "1 xícara de chá" },
+          { name: "Chá de erva-doce", amount: 180, unit: "ml", measure: "1 xícara de chá" },
+          { name: "Cacau em pó", amount: 4, unit: "g", measure: "1 col. chá cheia" },
+          { name: "Kombucha", amount: 200, unit: "ml", measure: "1 copo americano cheio" },
+          { name: "Água com limão (1/2 und)", amount: 240, unit: "ml", measure: "1 copo duplo" }
+        ]
+      },
+      2: {
+        name: "Grupo 2: Vegetais A ou Folhosos (À vontade)",
+        items: [
+          { name: "Alface crespa/lisa/americana/roxa", amount: 40, unit: "g", measure: "4 folhas médias", stockId: "alface" },
+          { name: "Rúcula", amount: 48, unit: "g", measure: "8 folhas" },
+          { name: "Agrião", amount: 35, unit: "g", measure: "5 col. sopa cheias" },
+          { name: "Couve manteiga crua", amount: 44, unit: "g", measure: "2 col. sopa cheias", stockId: "couve" },
+          { name: "Couve refogada", amount: 40, unit: "g", measure: "2 col. sopa cheias", stockId: "couve" },
+          { name: "Espinafre cru ou refogado", amount: 50, unit: "g", measure: "2 col. sopa cheias" },
+          { name: "Pepino cru", amount: 54, unit: "g", measure: "3 col. sopa cheias", stockId: "pepino" },
+          { name: "Repolho branco ou roxo cru", amount: 40, unit: "g", measure: "4 col. sopa cheias", stockId: "repolho" },
+          { name: "Acelga", amount: 40, unit: "g", measure: "2 folhas grandes" },
+          { name: "Chicória", amount: 60, unit: "g", measure: "5 folhas médias" }
+        ]
+      },
+      3: {
+        name: "Grupo 3: Vegetais B ou Hortaliças",
+        note: "Almoço e Jantar pedem 2 porções (você pode usar 2x do mesmo ou combinar 1+1).",
+        items: [
+          { name: "Cenoura cozida", amount: 75, unit: "g", measure: "3 col. sopa cheias", stockId: "cenoura" },
+          { name: "Cenoura crua", amount: 68, unit: "g", measure: "4 col. sopa cheias", stockId: "cenoura" },
+          { name: "Abobrinha italiana cozida/refogada", amount: 140, unit: "g", measure: "2 col. arroz cheias", stockId: "abobrinha" },
+          { name: "Beterraba cozida", amount: 60, unit: "g", measure: "3 col. sopa cheias", stockId: "beterraba" },
+          { name: "Beterraba crua", amount: 32, unit: "g", measure: "2 col. sopa rasas", stockId: "beterraba" },
+          { name: "Chuchu cozido", amount: 90, unit: "g", measure: "2 col. arroz cheias", stockId: "chuchu" },
+          { name: "Brócolis cozido", amount: 120, unit: "g", measure: "2 ramos médios" },
+          { name: "Couve-flor cozida", amount: 120, unit: "g", measure: "2 ramos médios" },
+          { name: "Abóbora moranga cozida", amount: 110, unit: "g", measure: "3 col. sopa cheias" },
+          { name: "Abóbora cabotian cozida", amount: 36, unit: "g", measure: "1 col. sopa" },
+          { name: "Berinjela cozida", amount: 75, unit: "g", measure: "1 col. arroz cheia" },
+          { name: "Quiabo cozido", amount: 80, unit: "g", measure: "4 col. sopa cheias" },
+          { name: "Vagem cozida", amount: 80, unit: "g", measure: "4 col. sopa cheias" },
+          { name: "Tomate salada", amount: 90, unit: "g", measure: "3 fatias grandes", stockId: "tomate" },
+          { name: "Tomate cereja", amount: 60, unit: "g", measure: "6 unidades", stockId: "tomate" },
+          { name: "Pimentão verde/amarelo/vermelho", amount: 80, unit: "g", measure: "4 col. sopa cheias" },
+          { name: "Shimeji cozido", amount: 45, unit: "g", measure: "1 col. arroz cheia" },
+          { name: "Shitake cozido", amount: 35, unit: "g", measure: "1 col. sopa cheia" }
+        ]
+      },
+      4: {
+        name: "Grupo 4: Carnes e Proteínas",
+        note: "Café = 1 porção • Almoço = 3 porções • Jantar = 2 porções.",
+        items: [
+          { name: "Ovo de galinha frito/mexido", amount: 100, unit: "g", measure: "2 und médias", stockId: "ovos" },
+          { name: "Ovo de galinha cozido", amount: 110, unit: "g", measure: "2 und grandes", stockId: "ovos" },
+          { name: "Peito de frango desfiado", amount: 50, unit: "g", measure: "2 col. sopa cheias", stockId: "frango" },
+          { name: "Filé de frango grelhado", amount: 50, unit: "g", measure: "1 bife pequeno", stockId: "frango" },
+          { name: "Filé de tilápia cozido", amount: 60, unit: "g", measure: "1 filé médio", stockId: "tilapia" },
+          { name: "Patinho moído refogado", amount: 50, unit: "g", measure: "2 col. sopa cheias", stockId: "carne" },
+          { name: "Patinho sem gordura grelhado", amount: 40, unit: "g", measure: "1 bife pequeno", stockId: "carne" },
+          { name: "Alcatra sem gordura grelhada", amount: 50, unit: "g", measure: "0.5 bife médio", stockId: "carne" },
+          { name: "Atum natural assado", amount: 45, unit: "g", measure: "0.5 und média", stockId: "atum" },
+          { name: "Atum sólido em óleo", amount: 60, unit: "g", measure: "2 col. sopa cheias", stockId: "atum" },
+          { name: "Contra-filé sem gordura grelhado", amount: 40, unit: "g", measure: "1 bife pequeno" },
+          { name: "Filé mignon sem gordura grelhado", amount: 50, unit: "g", measure: "1 bife pequeno" },
+          { name: "Filé de salmão grelhado", amount: 60, unit: "g", measure: "0.5 filé pequeno" },
+          { name: "Filé de merluza assado", amount: 60, unit: "g", measure: "0.5 filé médio" },
+          { name: "Coxa/Sobrecoxa de frango sem pele", amount: 50, unit: "g", measure: "1 und média/peq" },
+          { name: "Carne seca cozida", amount: 50, unit: "g", measure: "2 col. sopa cheias" },
+          { name: "Clara de ovo cozida", amount: 120, unit: "g", measure: "4 unidades" },
+          { name: "Clara de ovo pasteurizada", amount: 100, unit: "ml", measure: "0.5 copo americano" },
+          { name: "Peito de peru defumado", amount: 80, unit: "g", measure: "4 fatias médias" },
+          { name: "Sardinha assada", amount: 50, unit: "g", measure: "2 und médias" }
+        ]
+      },
+      5: {
+        name: "Grupo 5: Cereais e Tubérculos",
+        note: "Almoço e Jantar exigem 4 porções (valores abaixo já multiplicados por 4).",
+        items: [
+          { name: "Arroz branco cozido", amount: 25, unit: "g", measure: "1 col. sopa cheia", stockId: "arroz" },
+          { name: "Arroz integral / 7 grãos / negro cozido", amount: 25, unit: "g", measure: "1 col. sopa cheia", stockId: "arroz" },
+          { name: "Macarrão integral ou comum cozido", amount: 25, unit: "g", measure: "1 col. arroz rasa", stockId: "macarrao" },
+          { name: "Mandioca / Aipim cozido", amount: 25, unit: "g", measure: "1 col. sopa rasa", stockId: "mandioca" },
+          { name: "Batata-doce cozida", amount: 40, unit: "g", measure: "1 fatia pequena", stockId: "batatadoce" },
+          { name: "Batata baroa / Mandioquinha cozida", amount: 35, unit: "g", measure: "1 col. arroz rasa" },
+          { name: "Batata inglesa cozida", amount: 60, unit: "g", measure: "2 col. sopa cheias" },
+          { name: "Inhame cozido", amount: 30, unit: "g", measure: "1 fatia pequena" },
+          { name: "Quinoa cozida", amount: 40, unit: "g", measure: "2 col. sopa cheias" },
+          { name: "Milho verde cozido", amount: 24, unit: "g", measure: "1 col. sopa cheia" }
+        ]
+      },
+      6: {
+        name: "Grupo 6: Feijão e Leguminosas",
+        items: [
+          { name: "Feijão carioca cozido", amount: 65, unit: "g", measure: "1 concha peq cheia", stockId: "feijao" },
+          { name: "Feijão preto cozido", amount: 65, unit: "g", measure: "1 concha peq cheia", stockId: "feijao" },
+          { name: "Feijão fradinho cozido", amount: 65, unit: "g", measure: "1 concha peq cheia", stockId: "feijao" },
+          { name: "Feijão branco ou azuki cozido", amount: 35, unit: "g", measure: "1 col. arroz cheia" },
+          { name: "Grão-de-bico cozido", amount: 45, unit: "g", measure: "1 col. arroz cheia" },
+          { name: "Lentilha cozida", amount: 35, unit: "g", measure: "1 col. arroz cheia" },
+          { name: "Ervilha em vagem cozida", amount: 90, unit: "g", measure: "3 col. sopa cheias" }
+        ]
+      },
+      9: {
+        name: "Grupo 9: Frutas Comuns",
+        items: [
+          { name: "Maçã argentina", amount: 80, unit: "g", measure: "1 und pequena", stockId: "maca" },
+          { name: "Maçã Fuji", amount: 90, unit: "g", measure: "1 und pequena", stockId: "maca" },
+          { name: "Banana prata", amount: 55, unit: "g", measure: "1 und grande", stockId: "banana" },
+          { name: "Banana nanica ou maçã", amount: 65, unit: "g", measure: "1 und média", stockId: "banana" },
+          { name: "Morango", amount: 200, unit: "g", measure: "10 unidades", stockId: "morango" },
+          { name: "Mamão papaia", amount: 135, unit: "g", measure: "0.5 und pequena", stockId: "mamao" },
+          { name: "Mamão formosa", amount: 170, unit: "g", measure: "1 fatia média", stockId: "mamao" },
+          { name: "Abacaxi", amount: 150, unit: "g", measure: "2 fatias pequenas" },
+          { name: "Ameixa crua", amount: 102, unit: "g", measure: "3 und pequenas", stockId: "ameixa" },
+          { name: "Manga Palmer", amount: 70, unit: "g", measure: "0.5 und média", stockId: "manga" },
+          { name: "Manga Tommy Atkins", amount: 140, unit: "g", measure: "1 und média", stockId: "manga" },
+          { name: "Goiaba", amount: 105, unit: "g", measure: "1 und pequena" },
+          { name: "Kiwi", amount: 130, unit: "g", measure: "2 und pequenas" },
+          { name: "Laranja pera ou lima", amount: 140, unit: "g", measure: "1 und média" },
+          { name: "Melancia", amount: 200, unit: "g", measure: "1 fatia média" },
+          { name: "Melão", amount: 230, unit: "g", measure: "2 fatias grandes" },
+          { name: "Mirtilo (Blueberry)", amount: 100, unit: "g", measure: "1 xícara de chá" },
+          { name: "Pera Willians ou Park", amount: 110, unit: "g", measure: "1 und média" },
+          { name: "Tangerina poncã", amount: 135, unit: "g", measure: "1 und média" },
+          { name: "Uva Rubi ou Itália", amount: 120, unit: "g", measure: "15 unidades" },
+          { name: "Água de coco", amount: 240, unit: "ml", measure: "1 copo duplo" }
+        ]
+      },
+      10: {
+        name: "Grupo 10: Frutas Oleosas e Outros",
+        items: [
+          { name: "Abacate (Vitamina / Porção)", amount: 185, unit: "g", measure: "0.5 und peq (ou 3 col. sopa)", stockId: "abacate" },
+          { name: "Avocado", amount: 90, unit: "g", measure: "2 col. sopa cheias", stockId: "abacate" },
+          { name: "Polpa de açaí congelada", amount: 200, unit: "g", measure: "2 pacotes" },
+          { name: "Chocolate 70% cacau", amount: 25, unit: "g", measure: "4 quadrados" }
+        ]
+      },
+      12: {
+        name: "Grupo 12: Pães e Fibras",
+        note: "Café da manhã exige 2 porções (quantidades abaixo já multiplicadas por 2).",
+        items: [
+          { name: "Cuscuz de milho cozido", amount: 45, unit: "g", measure: "3 col. sopa cheias", stockId: "cuscuz" },
+          { name: "Pão francês", amount: 25, unit: "g", measure: "0.5 unidade", stockId: "paofrances" },
+          { name: "Torrada tradicional ou integral", amount: 20, unit: "g", measure: "2 unidades", stockId: "torrada" },
+          { name: "Pão tipo folha / Rap10", amount: 40, unit: "g", measure: "1 und média", stockId: "rap10" },
+          { name: "Pão de forma integral ou tradicional", amount: 25, unit: "g", measure: "1 fatia", stockId: "paointegral" },
+          { name: "Aveia em flocos", amount: 21, unit: "g", measure: "3 col. sopa rasas", stockId: "aveia" },
+          { name: "Goma de tapioca", amount: 20, unit: "g", measure: "1 col. sopa cheia", stockId: "tapioca" },
+          { name: "Granola tradicional ou caseira", amount: 22, unit: "g", measure: "2 col. sopa cheias" },
+          { name: "Bolacha de arroz", amount: 20, unit: "g", measure: "1 unidade" }
+        ]
+      },
+      13: {
+        name: "Grupo 13: Laticínios e Derivados",
+        note: "Café da manhã = 0.5 porção • Lanche = 1 porção.",
+        items: [
+          { name: "Requeijão light zero lactose", amount: 60, unit: "g", measure: "2 col. sopa cheias", stockId: "requeijao" },
+          { name: "Queijo minas frescal zero lactose", amount: 40, unit: "g", measure: "2 fatias pequenas", stockId: "queijominas" },
+          { name: "Queijo tipo cottage zero lactose", amount: 60, unit: "g", measure: "2 col. sopa cheias", stockId: "cottage" },
+          { name: "Creme de ricota light", amount: 60, unit: "g", measure: "3 col. sopa" },
+          { name: "Iogurte natural sem lactose", amount: 200, unit: "ml", measure: "1 copo médio", stockId: "iogurte" },
+          { name: "Leite de vaca desnatado UHT", amount: 240, unit: "ml", measure: "1 copo duplo (330ml na vitamina)", stockId: "leite" }
+        ]
+      },
+      14: {
+        name: "Grupo 14: Suplementos Alimentares",
+        items: [
+          { name: "Whey protein isolado", amount: 30, unit: "g", measure: "1 medidor (23g a 30g)", stockId: "whey" },
+          { name: "Whey protein concentrado", amount: 30, unit: "g", measure: "1 medidor", stockId: "whey" },
+          { name: "Albumina", amount: 30, unit: "g", measure: "1 porção" },
+          { name: "Caseína", amount: 30, unit: "g", measure: "1 porção" }
+        ]
+      }
+    };
+
+    // Estoque Inicial dimensionado para 2 Semanas (14 dias)
+    const DEFAULT_STOCK = [
+      // Carnes & Ovos
+      { id: "ovos", name: "Ovos de galinha", category: "Carnes & Ovos", current: 30, target: 30, unit: "und", step: 1 },
+      { id: "frango", name: "Filé / Peito de frango cru", category: "Carnes & Ovos", current: 3500, target: 3500, unit: "g", step: 100 },
+      { id: "carne", name: "Patinho / Alcatra sem gordura cru", category: "Carnes & Ovos", current: 2000, target: 2000, unit: "g", step: 100 },
+      { id: "tilapia", name: "Filé de tilápia cru", category: "Carnes & Ovos", current: 1200, target: 1200, unit: "g", step: 100 },
+      { id: "atum", name: "Atum natural em lata", category: "Carnes & Ovos", current: 2, target: 2, unit: "und", step: 1 },
+
+      // Laticínios & Suplementos
+      { id: "whey", name: "Whey protein isolado", category: "Laticínios & Suplementos", current: 900, target: 900, unit: "g", step: 30 },
+      { id: "leite", name: "Leite desnatado UHT", category: "Laticínios & Suplementos", current: 3000, target: 3000, unit: "ml", step: 250 },
+      { id: "requeijao", name: "Requeijão light zero lactose", category: "Laticínios & Suplementos", current: 400, target: 400, unit: "g", step: 30 },
+      { id: "queijominas", name: "Queijo minas frescal zero lactose", category: "Laticínios & Suplementos", current: 400, target: 400, unit: "g", step: 20 },
+      { id: "cottage", name: "Queijo cottage zero lactose", category: "Laticínios & Suplementos", current: 250, target: 250, unit: "g", step: 30 },
+      { id: "iogurte", name: "Iogurte natural sem lactose", category: "Laticínios & Suplementos", current: 4, target: 4, unit: "und", step: 1 },
+
+      // Hortifrúti (Legumes & Verduras)
+      { id: "abobrinha", name: "Abobrinha italiana", category: "Hortifrúti (Legumes)", current: 2000, target: 2000, unit: "g", step: 100 },
+      { id: "cenoura", name: "Cenoura", category: "Hortifrúti (Legumes)", current: 1300, target: 1300, unit: "g", step: 100 },
+      { id: "chuchu", name: "Chuchu", category: "Hortifrúti (Legumes)", current: 1300, target: 1300, unit: "g", step: 100 },
+      { id: "beterraba", name: "Beterraba", category: "Hortifrúti (Legumes)", current: 1000, target: 1000, unit: "g", step: 100 },
+      { id: "alface", name: "Alface (crespa/lisa/americana)", category: "Hortifrúti (Legumes)", current: 5, target: 5, unit: "und", step: 1 },
+      { id: "tomate", name: "Tomate", category: "Hortifrúti (Legumes)", current: 2000, target: 2000, unit: "g", step: 100 },
+      { id: "pepino", name: "Pepino", category: "Hortifrúti (Legumes)", current: 5, target: 5, unit: "und", step: 1 },
+      { id: "couve", name: "Couve manteiga", category: "Hortifrúti (Legumes)", current: 2, target: 2, unit: "maços", step: 1 },
+      { id: "repolho", name: "Repolho", category: "Hortifrúti (Legumes)", current: 1, target: 1, unit: "und", step: 1 },
+
+      // Hortifrúti (Frutas)
+      { id: "banana", name: "Banana prata", category: "Hortifrúti (Frutas)", current: 15, target: 15, unit: "und", step: 1 },
+      { id: "maca", name: "Maçã argentina", category: "Hortifrúti (Frutas)", current: 10, target: 10, unit: "und", step: 1 },
+      { id: "mamao", name: "Mamão papaia", category: "Hortifrúti (Frutas)", current: 4, target: 4, unit: "und", step: 1 },
+      { id: "morango", name: "Morango", category: "Hortifrúti (Frutas)", current: 3, target: 3, unit: "bandejas", step: 1 },
+      { id: "abacate", name: "Abacate", category: "Hortifrúti (Frutas)", current: 3, target: 3, unit: "und", step: 1 },
+      { id: "ameixa", name: "Ameixa crua", category: "Hortifrúti (Frutas)", current: 6, target: 6, unit: "und", step: 1 },
+      { id: "manga", name: "Manga Palmer", category: "Hortifrúti (Frutas)", current: 3, target: 3, unit: "und", step: 1 },
+
+      // Carboidratos & Grãos
+      { id: "arroz", name: "Arroz branco cru", category: "Carboidratos & Grãos", current: 1000, target: 1000, unit: "g", step: 100 },
+      { id: "macarrao", name: "Macarrão integral cru", category: "Carboidratos & Grãos", current: 500, target: 500, unit: "g", step: 100 },
+      { id: "batatadoce", name: "Batata-doce crua", category: "Carboidratos & Grãos", current: 2000, target: 2000, unit: "g", step: 100 },
+      { id: "mandioca", name: "Mandioca / Aipim", category: "Carboidratos & Grãos", current: 1000, target: 1000, unit: "g", step: 100 },
+      { id: "feijao", name: "Feijão carioca / preto cru", category: "Carboidratos & Grãos", current: 1000, target: 1000, unit: "g", step: 100 },
+      { id: "cuscuz", name: "Flocão de milho (cuscuz)", category: "Carboidratos & Grãos", current: 500, target: 500, unit: "g", step: 50 },
+      { id: "paointegral", name: "Pão de forma integral", category: "Carboidratos & Grãos", current: 16, target: 16, unit: "fatias", step: 2 },
+      { id: "rap10", name: "Pão tipo folha / Rap10", category: "Carboidratos & Grãos", current: 10, target: 10, unit: "und", step: 1 },
+      { id: "paofrances", name: "Pão francês", category: "Carboidratos & Grãos", current: 8, target: 8, unit: "und", step: 1 },
+      { id: "torrada", name: "Torrada tradicional", category: "Carboidratos & Grãos", current: 160, target: 160, unit: "g", step: 40 },
+      { id: "tapioca", name: "Goma de tapioca", category: "Carboidratos & Grãos", current: 500, target: 500, unit: "g", step: 50 },
+      { id: "aveia", name: "Aveia em flocos / farinha", category: "Carboidratos & Grãos", current: 250, target: 250, unit: "g", step: 30 },
+
+      // Mercearia & Temperos
+      { id: "cafe", name: "Café em pó", category: "Mercearia & Temperos", current: 500, target: 500, unit: "g", step: 50 },
+      { id: "azeite", name: "Azeite de oliva extravirgem", category: "Mercearia & Temperos", current: 500, target: 500, unit: "ml", step: 20 },
+      { id: "oleococo", name: "Óleo de coco", category: "Mercearia & Temperos", current: 200, target: 200, unit: "ml", step: 15 },
+      { id: "cebola", name: "Cebola branca", category: "Mercearia & Temperos", current: 4, target: 4, unit: "und", step: 1 }
+    ];
+
+    // Estrutura das 4 Refeições com suas 5 Variações Oficiais
+    const DEFAULT_MEALS = [
+      {
+        id: "breakfast",
+        title: "Café da Manhã",
+        time: "07:30",
+        icon: "fa-mug-hot",
+        accent: "amber",
+        note: "Pode alternar entre os itens base ou usar as receitas de Crepioca, Panqueca de Banana ou Omelete.",
+        activeVariationIndex: 0,
+        variations: [
+          {
+            name: "1. Padrão: Cuscuz + Ovos + Mamão",
+            items: [
+              { id: "bf1_1", name: "Café coado", measure: "1 xícara (80ml)", group: 1, multiplier: 1, stockId: "cafe", deduct: 15 },
+              { id: "bf1_2", name: "Ovo de galinha frito/mexido", measure: "2 und médias (100g)", group: 4, multiplier: 1, stockId: "ovos", deduct: 2 },
+              { id: "bf1_3", name: "Cuscuz de milho cozido", measure: "6 col. sopa cheias (90g)", group: 12, multiplier: 2, stockId: "cuscuz", deduct: 50 },
+              { id: "bf1_4", name: "Requeijão light zero lactose", measure: "1 col. sopa cheia (30g)", group: 13, multiplier: 0.5, stockId: "requeijao", deduct: 30 },
+              { id: "bf1_5", name: "Mamão papaia", measure: "0.5 und pequena (135g)", group: 9, multiplier: 1, stockId: "mamao", deduct: 0.5 }
+            ]
+          },
+          {
+            name: "2. Crepioca de Frango + Cottage + Morangos",
+            items: [
+              { id: "bf2_1", name: "Café coado", measure: "1 xícara (80ml)", group: 1, multiplier: 1, stockId: "cafe", deduct: 15 },
+              { id: "bf2_2", name: "Crepioca (1 ovo + 20g tapioca + 18g aveia)", measure: "1 unidade pronta", group: 12, multiplier: 2, stockId: "tapioca", deduct: 20 },
+              { id: "bf2_3", name: "Peito de frango desfiado", measure: "2 col. sopa cheias (50g)", group: 4, multiplier: 1, stockId: "frango", deduct: 70 },
+              { id: "bf2_4", name: "Queijo tipo cottage zero lactose", measure: "1 col. sopa cheia (30g)", group: 13, multiplier: 0.5, stockId: "cottage", deduct: 30 },
+              { id: "bf2_5", name: "Morango", measure: "10 unidades (200g)", group: 9, multiplier: 1, stockId: "morango", deduct: 0.7 }
+            ]
+          },
+          {
+            name: "3. Panqueca de Banana com Aveia + Café",
+            items: [
+              { id: "bf3_1", name: "Café coado", measure: "1 xícara (80ml)", group: 1, multiplier: 1, stockId: "cafe", deduct: 15 },
+              { id: "bf3_2", name: "Ovo de galinha (na massa)", measure: "2 und médias (100g)", group: 4, multiplier: 1, stockId: "ovos", deduct: 2 },
+              { id: "bf3_3", name: "Banana prata (na massa)", measure: "1 und grande (55g)", group: 9, multiplier: 1, stockId: "banana", deduct: 1 },
+              { id: "bf3_4", name: "Aveia em flocos / farinha", measure: "4 a 6 col. sopa (42g)", group: 12, multiplier: 2, stockId: "aveia", deduct: 42 },
+              { id: "bf3_5", name: "Queijo minas frescal zero lactose", measure: "1 fatia pequena (20g)", group: 13, multiplier: 0.5, stockId: "queijominas", deduct: 20 }
+            ]
+          },
+          {
+            name: "4. Rap10 Tostado + Ovos Mexidos + Maçã",
+            items: [
+              { id: "bf4_1", name: "Café coado", measure: "1 xícara (80ml)", group: 1, multiplier: 1, stockId: "cafe", deduct: 15 },
+              { id: "bf4_2", name: "Pão tipo folha / Rap10", measure: "2 und médias (80g)", group: 12, multiplier: 2, stockId: "rap10", deduct: 2 },
+              { id: "bf4_3", name: "Ovo de galinha frito/mexido", measure: "2 und médias (100g)", group: 4, multiplier: 1, stockId: "ovos", deduct: 2 },
+              { id: "bf4_4", name: "Queijo minas frescal zero lactose", measure: "1 fatia pequena (20g)", group: 13, multiplier: 0.5, stockId: "queijominas", deduct: 20 },
+              { id: "bf4_5", name: "Maçã argentina", measure: "1 und pequena (80g)", group: 9, multiplier: 1, stockId: "maca", deduct: 1 }
+            ]
+          },
+          {
+            name: "5. Pão Francês + Omelete de Queijo e Tomate",
+            items: [
+              { id: "bf5_1", name: "Café coado", measure: "1 xícara (80ml)", group: 1, multiplier: 1, stockId: "cafe", deduct: 15 },
+              { id: "bf5_2", name: "Pão francês", measure: "1 unidade (50g)", group: 12, multiplier: 2, stockId: "paofrances", deduct: 1 },
+              { id: "bf5_3", name: "Ovo de galinha (Omelete)", measure: "2 und médias (100g)", group: 4, multiplier: 1, stockId: "ovos", deduct: 2 },
+              { id: "bf5_4", name: "Requeijão light zero lactose", measure: "1 col. sopa cheia (30g)", group: 13, multiplier: 0.5, stockId: "requeijao", deduct: 30 },
+              { id: "bf5_5", name: "Banana prata", measure: "1 und grande (55g)", group: 9, multiplier: 1, stockId: "banana", deduct: 1 }
+            ]
+          }
+        ]
+      },
+      {
+        id: "lunch",
+        title: "Almoço",
+        time: "12:30",
+        icon: "fa-bowl-food",
+        accent: "emerald",
+        note: "Salada crua à vontade (alface, tomate, couve, pepino, repolho) + 1 fio de azeite de oliva.",
+        activeVariationIndex: 0,
+        variations: [
+          {
+            name: "1. Padrão: Frango Grelhado + Arroz + Feijão + Abobrinha",
+            items: [
+              { id: "ln1_1", name: "Filé de frango grelhado", measure: "3 bifes pequenos (150g)", group: 4, multiplier: 3, stockId: "frango", deduct: 210 },
+              { id: "ln1_2", name: "Arroz branco cozido", measure: "4 col. sopa cheias (100g)", group: 5, multiplier: 4, stockId: "arroz", deduct: 40 },
+              { id: "ln1_3", name: "Feijão carioca cozido", measure: "1 concha peq cheia (65g)", group: 6, multiplier: 1, stockId: "feijao", deduct: 35 },
+              { id: "ln1_4", name: "Abobrinha italiana refogada", measure: "4 col. arroz cheias (280g)", group: 3, multiplier: 2, stockId: "abobrinha", deduct: 280 },
+              { id: "ln1_5", name: "Salada crua + 1 fio de azeite", measure: "Alface, tomate, pepino", group: 2, multiplier: 1, stockId: "alface", deduct: 0.25 }
+            ]
+          },
+          {
+            name: "2. Filé de Tilápia + Batata-Doce + Cenoura",
+            items: [
+              { id: "ln2_1", name: "Filé de tilápia cozido", measure: "3 filés médios (180g)", group: 4, multiplier: 3, stockId: "tilapia", deduct: 230 },
+              { id: "ln2_2", name: "Batata-doce cozida", measure: "4 fatias pequenas (160g)", group: 5, multiplier: 4, stockId: "batatadoce", deduct: 180 },
+              { id: "ln2_3", name: "Feijão carioca / preto cozido", measure: "1 concha peq cheia (65g)", group: 6, multiplier: 1, stockId: "feijao", deduct: 35 },
+              { id: "ln2_4", name: "Cenoura cozida", measure: "6 col. sopa cheias (150g)", group: 3, multiplier: 2, stockId: "cenoura", deduct: 160 },
+              { id: "ln2_5", name: "Salada crua + 1 fio de azeite", measure: "À vontade", group: 2, multiplier: 1, stockId: "tomate", deduct: 100 }
+            ]
+          },
+          {
+            name: "3. Patinho Moído + Macarrão Integral + Beterraba",
+            items: [
+              { id: "ln3_1", name: "Patinho moído refogado", measure: "6 col. sopa cheias (150g)", group: 4, multiplier: 3, stockId: "carne", deduct: 215 },
+              { id: "ln3_2", name: "Macarrão integral cozido", measure: "4 col. arroz rasas (100g)", group: 5, multiplier: 4, stockId: "macarrao", deduct: 45 },
+              { id: "ln3_3", name: "Feijão preto cozido", measure: "1 concha peq cheia (65g)", group: 6, multiplier: 1, stockId: "feijao", deduct: 35 },
+              { id: "ln3_4", name: "Beterraba cozida picada", measure: "6 col. sopa cheias (120g)", group: 3, multiplier: 2, stockId: "beterraba", deduct: 130 },
+              { id: "ln3_5", name: "Salada crua + 1 fio de azeite", measure: "À vontade", group: 2, multiplier: 1, stockId: "pepino", deduct: 0.5 }
+            ]
+          },
+          {
+            name: "4. Alcatra Grelhada + Mandioca Cozida + Chuchu",
+            items: [
+              { id: "ln4_1", name: "Alcatra sem gordura grelhada", measure: "1.5 bife médio (150g)", group: 4, multiplier: 3, stockId: "carne", deduct: 215 },
+              { id: "ln4_2", name: "Mandioca / Aipim cozido", measure: "4 col. sopa rasas (100g)", group: 5, multiplier: 4, stockId: "mandioca", deduct: 115 },
+              { id: "ln4_3", name: "Feijão carioca cozido", measure: "1 concha peq cheia (65g)", group: 6, multiplier: 1, stockId: "feijao", deduct: 35 },
+              { id: "ln4_4", name: "Chuchu cozido", measure: "4 col. arroz cheias (180g)", group: 3, multiplier: 2, stockId: "chuchu", deduct: 200 },
+              { id: "ln4_5", name: "Salada crua + 1 fio de azeite", measure: "À vontade", group: 2, multiplier: 1, stockId: "couve", deduct: 0.25 }
+            ]
+          },
+          {
+            name: "5. Frango Desfiado + Arroz + Cenoura & Abobrinha (1+1)",
+            items: [
+              { id: "ln5_1", name: "Peito de frango desfiado", measure: "6 col. sopa cheias (150g)", group: 4, multiplier: 3, stockId: "frango", deduct: 210 },
+              { id: "ln5_2", name: "Arroz branco cozido", measure: "4 col. sopa cheias (100g)", group: 5, multiplier: 4, stockId: "arroz", deduct: 40 },
+              { id: "ln5_3", name: "Feijão carioca cozido", measure: "1 concha peq cheia (65g)", group: 6, multiplier: 1, stockId: "feijao", deduct: 35 },
+              { id: "ln5_4", name: "Cenoura (75g) + Abobrinha (140g)", measure: "2 porções combinadas", group: 3, multiplier: 2, stockId: "cenoura", deduct: 80 },
+              { id: "ln5_5", name: "Salada crua + 1 fio de azeite", measure: "À vontade", group: 2, multiplier: 1, stockId: "repolho", deduct: 0.1 }
+            ]
+          }
+        ]
+      },
+      {
+        id: "snack",
+        title: "Lanche da Tarde",
+        time: "16:30",
+        icon: "fa-apple-whole",
+        accent: "amber",
+        note: "Escolha entre Sanduíche Natural, Vitamina Proteica, Whey + Fruta/Iogurte, Crepioca ou Panqueca.",
+        activeVariationIndex: 0,
+        variations: [
+          {
+            name: "1. Sanduíche Natural de Frango Completo",
+            items: [
+              { id: "sn1_1", name: "Peito de frango desfiado", measure: "100g (4 col. sopa cheias)", group: 4, multiplier: 2, stockId: "frango", deduct: 140 },
+              { id: "sn1_2", name: "Pão de forma integral", measure: "2 fatias (50g)", group: 12, multiplier: 2, stockId: "paointegral", deduct: 2 },
+              { id: "sn1_3", name: "Requeijão light zero lactose", measure: "1 col. sopa (30g)", group: 13, multiplier: 0.5, stockId: "requeijao", deduct: 30 },
+              { id: "sn1_4", name: "Queijo minas frescal zero lactose", measure: "1 fatia pequena (20g)", group: 13, multiplier: 0.5, stockId: "queijominas", deduct: 20 },
+              { id: "sn1_5", name: "Salada (alface, tomate, pepino, cenoura)", measure: "À vontade no lanche", group: 2, multiplier: 1, stockId: "tomate", deduct: 60 }
+            ]
+          },
+          {
+            name: "2. Vitamina Proteica de Abacate + Whey",
+            items: [
+              { id: "sn2_1", name: "Abacate", measure: "0.5 und pequena (185g)", group: 10, multiplier: 1, stockId: "abacate", deduct: 0.5 },
+              { id: "sn2_2", name: "Leite de vaca desnatado UHT", measure: "2 copos amer. peq (330ml)", group: 13, multiplier: 1, stockId: "leite", deduct: 330 },
+              { id: "sn2_3", name: "Whey protein isolado", measure: "1 medidor (30g)", group: 14, multiplier: 1, stockId: "whey", deduct: 30 }
+            ]
+          },
+          {
+            name: "3. Bowl de Iogurte sem Lactose + Whey + Morangos",
+            items: [
+              { id: "sn3_1", name: "Iogurte natural sem lactose", measure: "1 unidade (170ml - 200ml)", group: 13, multiplier: 1, stockId: "iogurte", deduct: 1 },
+              { id: "sn3_2", name: "Whey protein isolado", measure: "1 medidor (23g a 30g)", group: 14, multiplier: 1, stockId: "whey", deduct: 25 },
+              { id: "sn3_3", name: "Morango (ou outra fruta Grupo 9)", measure: "10 unidades (200g)", group: 9, multiplier: 1, stockId: "morango", deduct: 0.7 }
+            ]
+          },
+          {
+            name: "4. Whey Protein + Banana Prata (Prático)",
+            items: [
+              { id: "sn4_1", name: "Whey protein isolado", measure: "1 medidor (23g a 30g)", group: 14, multiplier: 1, stockId: "whey", deduct: 25 },
+              { id: "sn4_2", name: "Banana prata", measure: "1 und grande (55g)", group: 9, multiplier: 1, stockId: "banana", deduct: 1 }
+            ]
+          },
+          {
+            name: "5. Panqueca de Banana com Aveia (Receita Nutri)",
+            items: [
+              { id: "sn5_1", name: "Ovo de galinha", measure: "1 unidade (50g)", group: 4, multiplier: 0.5, stockId: "ovos", deduct: 1 },
+              { id: "sn5_2", name: "Banana prata", measure: "1 und média (40g-55g)", group: 9, multiplier: 1, stockId: "banana", deduct: 1 },
+              { id: "sn5_3", name: "Aveia em flocos / farinha", measure: "2 col. sopa cheias (30g)", group: 12, multiplier: 1.5, stockId: "aveia", deduct: 30 }
+            ]
+          }
+        ]
+      },
+      {
+        id: "dinner",
+        title: "Jantar",
+        time: "20:00",
+        icon: "fa-moon",
+        accent: "emerald",
+        note: "Salada crua à vontade (alface, tomate + 1 fio de azeite). Não leva feijão. Opção de Hambúrguer Caseiro.",
+        activeVariationIndex: 0,
+        variations: [
+          {
+            name: "1. Padrão: Frango Grelhado + Arroz + Cenoura",
+            items: [
+              { id: "dn1_1", name: "Filé de frango grelhado", measure: "2 bifes pequenos (100g)", group: 4, multiplier: 2, stockId: "frango", deduct: 140 },
+              { id: "dn1_2", name: "Arroz branco cozido", measure: "4 col. sopa cheias (100g)", group: 5, multiplier: 4, stockId: "arroz", deduct: 40 },
+              { id: "dn1_3", name: "Cenoura cozida", measure: "6 col. sopa cheias (150g)", group: 3, multiplier: 2, stockId: "cenoura", deduct: 160 },
+              { id: "dn1_4", name: "Salada crua (alface, tomate + azeite)", measure: "À vontade", group: 2, multiplier: 1, stockId: "alface", deduct: 0.25 }
+            ]
+          },
+          {
+            name: "2. Filé de Tilápia + Batata-Doce + Abobrinha",
+            items: [
+              { id: "dn2_1", name: "Filé de tilápia cozido", measure: "2 filés médios (120g)", group: 4, multiplier: 2, stockId: "tilapia", deduct: 155 },
+              { id: "dn2_2", name: "Batata-doce cozida", measure: "4 fatias pequenas (160g)", group: 5, multiplier: 4, stockId: "batatadoce", deduct: 180 },
+              { id: "dn2_3", name: "Abobrinha italiana refogada", measure: "4 col. arroz cheias (280g)", group: 3, multiplier: 2, stockId: "abobrinha", deduct: 280 },
+              { id: "dn2_4", name: "Salada crua (alface, tomate + azeite)", measure: "À vontade", group: 2, multiplier: 1, stockId: "tomate", deduct: 100 }
+            ]
+          },
+          {
+            name: "3. Patinho Moído + Mandioca + Beterraba",
+            items: [
+              { id: "dn3_1", name: "Patinho moído refogado", measure: "4 col. sopa cheias (100g)", group: 4, multiplier: 2, stockId: "carne", deduct: 145 },
+              { id: "dn3_2", name: "Mandioca / Aipim cozido", measure: "4 col. sopa rasas (100g)", group: 5, multiplier: 4, stockId: "mandioca", deduct: 115 },
+              { id: "dn3_3", name: "Beterraba cozida picada", measure: "6 col. sopa cheias (120g)", group: 3, multiplier: 2, stockId: "beterraba", deduct: 130 },
+              { id: "dn3_4", name: "Salada crua (alface, tomate + azeite)", measure: "À vontade", group: 2, multiplier: 1, stockId: "alface", deduct: 0.25 }
+            ]
+          },
+          {
+            name: "4. Hambúrguer Caseiro Fit (Receita Nutri) + Salada",
+            items: [
+              { id: "dn4_1", name: "Patinho moído (base do hambúrguer)", measure: "100g a 150g", group: 4, multiplier: 2, stockId: "carne", deduct: 150 },
+              { id: "dn4_2", name: "Pão integral / Pão francês (montagem)", measure: "1 und ou 2 fatias", group: 12, multiplier: 2, stockId: "paointegral", deduct: 2 },
+              { id: "dn4_3", name: "Queijo tipo cottage zero lactose", measure: "1 col. sopa (25g)", group: 13, multiplier: 0.5, stockId: "cottage", deduct: 25 },
+              { id: "dn4_4", name: "Alface + Tomate + Cebola + Aveia", measure: "Montagem completa", group: 2, multiplier: 1, stockId: "tomate", deduct: 100 }
+            ]
+          },
+          {
+            name: "5. Alcatra Grelhada + Macarrão Integral + Chuchu",
+            items: [
+              { id: "dn5_1", name: "Alcatra sem gordura grelhada", measure: "1 bife médio (100g)", group: 4, multiplier: 2, stockId: "carne", deduct: 145 },
+              { id: "dn5_2", name: "Macarrão integral cozido", measure: "4 col. arroz rasas (100g)", group: 5, multiplier: 4, stockId: "macarrao", deduct: 45 },
+              { id: "dn5_3", name: "Chuchu cozido", measure: "4 col. arroz cheias (180g)", group: 3, multiplier: 2, stockId: "chuchu", deduct: 200 },
+              { id: "dn5_4", name: "Salada crua (alface, tomate + azeite)", measure: "À vontade", group: 2, multiplier: 1, stockId: "pepino", deduct: 0.5 }
+            ]
+          }
+        ]
+      }
+    ];
+
+    // 6 Receitas Oficiais do PDF
+    const OFFICIAL_RECIPES = [
+      {
+        id: "rec1",
+        title: "Panqueca de Banana com Aveia",
+        author: "Prof. Bianca Innocencio • Plano Nutri Ariane",
+        yield: "1 porção",
+        time: "10 min",
+        tag: "Café / Lanche",
+        ingredients: [
+          { text: "Ovo de galinha — 1 unidade (50g)", stockId: "ovos" },
+          { text: "Banana — 1 unidade média (40g)", stockId: "banana" },
+          { text: "Aveia — 2 colheres de sopa cheias (30g)", stockId: "aveia" },
+          { text: "Canela em pó — a gosto" },
+          { text: "Óleo de coco — para untar", stockId: "oleococo" },
+          { text: "Fermento químico em pó — 1 colher de café (1,5g)" }
+        ],
+        steps: [
+          "Amasse bem a banana com um garfo.",
+          "Misture com o ovo, a aveia, a canela e o fermento até ficar homogêneo.",
+          "Grelhe em frigideira aquecida untada com óleo de coco até dourar dos dois lados."
+        ]
+      },
+      {
+        id: "rec2",
+        title: "Crepioca Proteica",
+        author: "Plano Nutri Ariane Almeida",
+        yield: "1 porção",
+        time: "8 min",
+        tag: "Café / Lanche",
+        ingredients: [
+          { text: "Ovo de galinha — 1 unidade média (50g)", stockId: "ovos" },
+          { text: "Goma de tapioca — 1 colher de sopa cheia (20g)", stockId: "tapioca" },
+          { text: "Farinha de aveia — 1 colher de sopa cheia (18g)", stockId: "aveia" },
+          { text: "Sal refinado e orégano — a gosto" }
+        ],
+        steps: [
+          "Bata o ovo levemente em um recipiente.",
+          "Misture a goma de tapioca, a farinha de aveia, o sal e o orégano.",
+          "Asse em frigideira antiaderente aquecida até ficar dourada."
+        ]
+      },
+      {
+        id: "rec3",
+        title: "Omelete com Queijo e Tomate",
+        author: "Extensão Projeto Verão • Nutri Ariane",
+        yield: "1 porção",
+        time: "10 min",
+        tag: "Café / Jantar",
+        ingredients: [
+          { text: "Ovo de galinha cru — 1 unidade média (50g)", stockId: "ovos" },
+          { text: "Queijo muçarela (ou minas) — 1 fatia média (20g)", stockId: "queijominas" },
+          { text: "Tomate — 2 fatias médias (30g)", stockId: "tomate" },
+          { text: "Orégano — 1 colher de café cheia (4g)" },
+          { text: "Azeite de oliva extravirgem — 1 colher de chá (2ml)", stockId: "azeite" }
+        ],
+        steps: [
+          "Em um recipiente ou prato, quebre o ovo e bata com um garfo.",
+          "Misture o queijo picado em pedaços e o orégano.",
+          "Aqueça uma frigideira com o azeite e despeje a mistura.",
+          "Adicione as fatias de tomate por cima, tampe para cozinhar e sirva em seguida."
+        ]
+      },
+      {
+        id: "rec4",
+        title: "Hambúrguer Caseiro Fit",
+        author: "Receita Culinária • Nutri Ariane Almeida",
+        yield: "4 porções",
+        time: "35 min",
+        tag: "Jantar",
+        ingredients: [
+          { text: "Carne moída crua (patinho) — 8 col. sopa cheias (200g)", stockId: "carne" },
+          { text: "Cebola branca ralada — 1 unidade pequena (30g)", stockId: "cebola" },
+          { text: "Aveia em flocos finos — 2 ½ col. sopa cheias (37,5g)", stockId: "aveia" },
+          { text: "Queijo cottage (1% gordura) — 1 colher de sopa (25g)", stockId: "cottage" },
+          { text: "Sal refinado — 1 colher de café rasa (2g)" },
+          { text: "Montagem: 4 pães, 4 fatias queijo, alface, 1 tomate e milho", stockId: "tomate" }
+        ],
+        steps: [
+          "Misture a carne, a cebola ralada, a aveia, o queijo cottage e o sal até formar uma massa firme.",
+          "Divida em quatro partes, faça bolas e achate-as no formato de hambúrguer.",
+          "Asse em assadeira untada com azeite ou óleo por cerca de 30 minutos, virando na metade do tempo.",
+          "Monte o hambúrguer no pão com o queijo, alface, tomate e milho."
+        ]
+      },
+      {
+        id: "rec5",
+        title: "Bolo de Banana Fit",
+        author: "Receita Culinária • Nutri Ariane Almeida",
+        yield: "10 porções",
+        time: "35 min",
+        tag: "Lanche / Sobremesa",
+        ingredients: [
+          { text: "Farinha de coco — 10 colheres de sopa (120g)" },
+          { text: "Farinha de amêndoa — 8 colheres de sopa (120g)" },
+          { text: "Ovo de galinha — 2 unidades médias (90g)", stockId: "ovos" },
+          { text: "Banana amassada — 3 unidades médias (120g)", stockId: "banana" },
+          { text: "Óleo de coco — 8 colheres de sopa (64ml)", stockId: "oleococo" },
+          { text: "Xylitol — 2 colheres de sopa (20g)" },
+          { text: "Fermento em pó — 1 colher de sopa rasa (10g)" }
+        ],
+        steps: [
+          "Amasse as bananas com um garfo e bata os ovos em outro recipiente.",
+          "Misture as farinhas, junte as bananas amassadas, os ovos batidos, o óleo de coco e o adoçante.",
+          "Mexa até obter uma massa homogênea e incorpore o fermento levemente.",
+          "Despeje em forma de bolo inglês untada e leve ao forno pré-aquecido (180°C) por cerca de 25 minutos."
+        ]
+      },
+      {
+        id: "rec6",
+        title: "Iogurte Natural Caseiro",
+        author: "Receita Culinária • Nutri Ariane Almeida",
+        yield: "5 porções",
+        time: "8h a 10h (descanso)",
+        tag: "Lanche",
+        ingredients: [
+          { text: "Iogurte natural (com menos ingredientes) — 1 und (100g)", stockId: "iogurte" },
+          { text: "Leite de vaca (integral ou desnatado) — 4 ½ copos duplos (1080ml)", stockId: "leite" },
+          { text: "Leite em pó — 6 colheres de sopa cheias (96g)" }
+        ],
+        steps: [
+          "Aqueça o leite até uma temperatura morna suportável ao dedo por 10 segundos.",
+          "Desligue o fogo, adicione o leite em pó e o iogurte, misturando delicadamente até dissolver.",
+          "Despeje em pote de vidro, tampe, envolva em um pano e deixe descansar de 8 a 10 horas.",
+          "Leve à geladeira após atingir consistência cremosa."
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. ESTADO DA APLICAÇÃO & PERSISTÊNCIA (LOCALSTORAGE)
+    // =========================================================================
+
+    const STORAGE_KEY = "nutristock_hugo_crispim_v1";
+
+    let appState = {
+      waterCurrent: 0,
+      waterGoal: 3000,
+      completedMealsToday: [], // ids das refeições concluídas hoje
+      lastActiveDate: new Date().toLocaleDateString("pt-BR"),
+      meals: JSON.parse(JSON.stringify(DEFAULT_MEALS)),
+      stock: JSON.parse(JSON.stringify(DEFAULT_STOCK))
+    };
+
+    // Variáveis temporárias de UI
+    let currentTab = "meals";
+    let selectedCategory = "Todas";
+    let onlyLowStockFilter = false;
+    let activeSubModalContext = null; // { mealId, variationIndex, itemIndex, groupId, multiplier }
+    let shoppingModalMode = "missing"; // 'missing' | 'full'
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          appState = { ...appState, ...parsed };
+
+          // Resetar contador diário de água e refeições se mudou o dia
+          const today = new Date().toLocaleDateString("pt-BR");
+          if (appState.lastActiveDate !== today) {
+            appState.waterCurrent = 0;
+            appState.completedMealsToday = [];
+            appState.lastActiveDate = today;
+            saveState();
+          }
+        }
+      } catch (e) {
+        console.error("Erro ao carregar dados salvos:", e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+        updateLowStockBadge();
+      } catch (e) {
+        console.error("Erro ao salvar dados:", e);
+      }
+    }
+
+    // =========================================================================
+    // 3. NOTIFICAÇÕES TOAST & MODAIS UTILITÁRIOS
+    // =========================================================================
+
+    function showToast(message, type = "success") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+
+      const styles = {
+        success: "bg-slate-900 text-white border-emerald-500",
+        warning: "bg-amber-950 text-amber-100 border-amber-500",
+        info: "bg-slate-800 text-white border-sky-400"
+      };
+
+      const icons = {
+        success: '<i class="fa-solid fa-circle-check text-emerald-400"></i>',
+        warning: '<i class="fa-solid fa-triangle-exclamation text-amber-400"></i>',
+        info: '<i class="fa-solid fa-circle-info text-sky-400"></i>'
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl border-l-4 text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${styles[type] || styles.success}`;
+      toast.innerHTML = `${icons[type] || icons.success}<span>${message}</span>`;
+
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-2", "opacity-0");
+      });
+
+      setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    // Fechar modais ao clicar no fundo escuro
+    window.addEventListener("click", (e) => {
+      ["sub-modal", "shopping-modal", "new-item-modal", "dialog-modal"].forEach((id) => {
+        const modal = document.getElementById(id);
+        if (e.target === modal) closeModal(id);
+      });
+    });
+
+    // =========================================================================
+    // 4. NAVEGAÇÃO ENTRE ABAS
+    // =========================================================================
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+
+      ["meals", "stock", "recipes"].forEach((t) => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          view.classList.remove("hidden");
+          btn.classList.add("bg-emerald-600", "text-white", "shadow-sm");
+          btn.classList.remove("text-slate-300", "hover:text-white");
+        } else {
+          view.classList.add("hidden");
+          btn.classList.remove("bg-emerald-600", "text-white", "shadow-sm");
+          btn.classList.add("text-slate-300", "hover:text-white");
+        }
+      });
+
+      if (tabName === "meals") renderMeals();
+      if (tabName === "stock") renderStock();
+      if (tabName === "recipes") renderRecipes();
+    }
+
+    // =========================================================================
+    // 5. HIDRATAÇÃO DIÁRIA
+    // =========================================================================
+
+    function renderWater() {
+      const current = appState.waterCurrent;
+      const goal = appState.waterGoal || 3000;
+      const pct = Math.min(100, Math.round((current / goal) * 100));
+
+      document.getElementById("water-current-display").textContent = current;
+      document.getElementById("water-goal-display").textContent = goal;
+      document.getElementById("water-percent-display").textContent = `${pct}%`;
+      document.getElementById("water-progress-bar").style.width = `${pct}%`;
+    }
+
+    function addWater(ml) {
+      appState.waterCurrent += ml;
+      saveState();
+      renderWater();
+      if (appState.waterCurrent >= appState.waterGoal && appState.waterCurrent - ml < appState.waterGoal) {
+        showToast("Parabéns! Você atingiu sua meta de hidratação hoje!", "success");
+      } else {
+        showToast(`+${ml}ml registrados na hidratação!`, "info");
+      }
+    }
+
+    function resetWater() {
+      appState.waterCurrent = 0;
+      saveState();
+      renderWater();
+      showToast("Contador de água zerado.", "info");
+    }
+
+    function editWaterGoal() {
+      document.getElementById("dialog-title").textContent = "Editar Meta de Hidratação (ml)";
+      document.getElementById("dialog-message").textContent = "Defina sua meta diária de água em mililitros:";
+      const inputWrapper = document.getElementById("dialog-input-wrapper");
+      const input = document.getElementById("dialog-input");
+      inputWrapper.classList.remove("hidden");
+      input.value = appState.waterGoal;
+
+      const confirmBtn = document.getElementById("dialog-confirm-btn");
+      confirmBtn.onclick = () => {
+        const val = parseInt(input.value, 10);
+        if (val && val >= 500) {
+          appState.waterGoal = val;
+          saveState();
+          renderWater();
+          closeModal("dialog-modal");
+          showToast(`Meta de água atualizada para ${val} ml!`);
+        }
+      };
+      openModal("dialog-modal");
+    }
+
+    // =========================================================================
+    // 6. ABA 1: REFEIÇÕES, VARIAÇÕES & SUBSTITUIÇÕES
+    // =========================================================================
+
+    function getStockItem(stockId) {
+      if (!stockId) return null;
+      return appState.stock.find((s) => s.id === stockId) || null;
+    }
+
+    function checkVariationStockStatus(variation) {
+      let missingItems = [];
+      variation.items.forEach((item) => {
+        if (item.stockId) {
+          const st = getStockItem(item.stockId);
+          const needed = item.deduct || 1;
+          if (!st || st.current < needed) {
+            missingItems.push(st ? st.name : item.name);
+          }
+        }
+      });
+      return {
+        inStock: missingItems.length === 0,
+        missingItems
+      };
+    }
+
+    function renderMeals() {
+      const grid = document.getElementById("meals-grid");
+      grid.innerHTML = "";
+
+      // Atualizar badge de refeições concluídas hoje
+      const doneCount = appState.completedMealsToday.length;
+      document.getElementById("meals-completed-badge").textContent = `${doneCount}/4 refeições hoje`;
+
+      appState.meals.forEach((meal) => {
+        const activeIdx = meal.activeVariationIndex || 0;
+        const activeVar = meal.variations[activeIdx];
+        const isCompleted = appState.completedMealsToday.includes(meal.id);
+        const varStatus = checkVariationStockStatus(activeVar);
+
+        const card = document.createElement("div");
+        card.className = `bg-white rounded-2xl border transition-all shadow-sm flex flex-col justify-between overflow-hidden ${
+          isCompleted ? "border-emerald-400 ring-1 ring-emerald-400/40" : "border-slate-200/90"
+        }`;
+
+        // Opções do seletor de variações
+        const variationPillsHTML = meal.variations
+          .map((v, idx) => {
+            const st = checkVariationStockStatus(v);
+            const isActive = idx === activeIdx;
+            const shortLabel = v.name.split(":")[0]; // Ex: "1. Padrão" ou "2. Crepioca..."
+            return `
+              <button
+                onclick="selectMealVariation('${meal.id}', ${idx})"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap border ${
+                  isActive
+                    ? "bg-slate-900 text-white border-slate-900 shadow-xs"
+                    : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                }"
+              >
+                <span class="w-2 h-2 rounded-full ${st.inStock ? "bg-emerald-500" : "bg-amber-500"}"></span>
+                <span>${shortLabel}</span>
+              </button>
+            `;
+          })
+          .join("");
+
+        // Lista de itens da variação ativa
+        const itemsHTML = activeVar.items
+          .map((item, itemIdx) => {
+            const groupInfo = SUBSTITUTION_GROUPS[item.group];
+            const stockItem = getStockItem(item.stockId);
+            const hasStock = !stockItem || stockItem.current >= (item.deduct || 1);
+
+            return `
+              <div
+                onclick="openSubstitutionModal('${meal.id}', ${activeIdx}, ${itemIdx})"
+                class="group p-3 rounded-xl border border-slate-200/80 hover:border-emerald-400 bg-slate-50/60 hover:bg-emerald-50/40 cursor-pointer transition flex items-center justify-between gap-3"
+              >
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-semibold text-sm text-slate-800 group-hover:text-emerald-800 transition truncate">
+                      ${item.name}
+                    </span>
+                    ${
+                      stockItem
+                        ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                            hasStock ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"
+                          }">
+                            ${hasStock ? `Estoque: ${stockItem.current}${stockItem.unit}` : `Falta (${stockItem.current}${stockItem.unit})`}
+                          </span>`
+                        : ""
+                    }
+                  </div>
+                  <div class="flex items-center gap-2 mt-1 text-xs text-slate-500">
+                    <span class="font-medium text-slate-700">${item.measure}</span>
+                    <span>•</span>
+                    <span class="text-emerald-700 font-medium">${groupInfo ? groupInfo.name.split(":")[0] : ""}</span>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 group-hover:border-emerald-300 group-hover:bg-emerald-600 group-hover:text-white transition shrink-0">
+                  <i class="fa-solid fa-repeat text-[11px]"></i>
+                  <span class="hidden sm:inline">Substituir</span>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        card.innerHTML = `
+          <div>
+            <!-- Cabeçalho do Cartão -->
+            <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl ${
+                  meal.accent === "amber" ? "bg-amber-500/20 text-amber-400" : "bg-emerald-500/20 text-emerald-400"
+                } flex items-center justify-center">
+                  <i class="fa-solid ${meal.icon}"></i>
+                </div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h3 class="font-bold text-base">${meal.title}</h3>
+                    <span class="text-[11px] text-slate-400 font-medium">${meal.time}</span>
+                  </div>
+                  <p class="text-xs text-slate-300 truncate max-w-[230px] sm:max-w-xs">${activeVar.name}</p>
+                </div>
+              </div>
+
+              <!-- Selo Status de Estoque da Variação -->
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 ${
+                varStatus.inStock
+                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+                  : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
+              }">
+                ${varStatus.inStock ? '<i class="fa-solid fa-check mr-1"></i>Em estoque' : '<i class="fa-solid fa-exclamation mr-1"></i>Falta item'}
+              </span>
+            </div>
+
+            <!-- Seletor de Variações para não enjoar -->
+            <div class="px-5 py-3 bg-slate-100/80 border-b border-slate-200">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Variações para não enjoar:
+                </span>
+              </div>
+              <div class="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                ${variationPillsHTML}
+              </div>
+            </div>
+
+            <!-- Lista de Alimentos da Refeição -->
+            <div class="p-5 space-y-2.5">
+              ${itemsHTML}
+
+              <!-- Observação da Nutri -->
+              <div class="mt-3 pt-2.5 border-t border-slate-100 text-xs text-slate-500 flex items-start gap-2">
+                <i class="fa-solid fa-note-sticky text-slate-400 mt-0.5"></i>
+                <span>${meal.note}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rodapé do Cartão: Consumir Refeição -->
+          <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200/80 flex items-center justify-between gap-2">
+            <button
+              onclick="consumeMeal('${meal.id}')"
+              class="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shadow-xs active:scale-98 ${
+                isCompleted
+                  ? "bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200"
+                  : "bg-emerald-600 hover:bg-emerald-700 text-white"
+              }"
+            >
+              <i class="fa-solid ${isCompleted ? "fa-circle-check" : "fa-utensils"}"></i>
+              <span>${isCompleted ? "Refeição Concluída Hoje (Dar baixa novamente)" : "Consumir Refeição (Dar baixa no estoque)"}</span>
+            </button>
+          </div>
+        `;
+
+        grid.appendChild(card);
+      });
+    }
+
+    function selectMealVariation(mealId, variationIndex) {
+      const meal = appState.meals.find((m) => m.id === mealId);
+      if (meal) {
+        meal.activeVariationIndex = variationIndex;
+        saveState();
+        renderMeals();
+      }
+    }
+
+    function generateVariedMenu() {
+      appState.meals.forEach((meal) => {
+        // Filtrar variações que possuem todos os ingredientes em estoque
+        const availableIndices = [];
+        meal.variations.forEach((v, idx) => {
+          if (checkVariationStockStatus(v).inStock) {
+            availableIndices.push(idx);
+          }
+        });
+
+        const pool = availableIndices.length > 0 ? availableIndices : meal.variations.map((_, i) => i);
+        // Evitar repetir a mesma variação se houver outras opções
+        const filteredPool = pool.length > 1 ? pool.filter((i) => i !== meal.activeVariationIndex) : pool;
+        const chosen = filteredPool[Math.floor(Math.random() * filteredPool.length)];
+        meal.activeVariationIndex = chosen;
+      });
+
+      saveState();
+      renderMeals();
+      showToast("Cardápio variado gerado com base no seu estoque!", "success");
+    }
+
+    function consumeMeal(mealId) {
+      const meal = appState.meals.find((m) => m.id === mealId);
+      if (!meal) return;
+
+      const activeVar = meal.variations[meal.activeVariationIndex || 0];
+      let deductedCount = 0;
+
+      activeVar.items.forEach((item) => {
+        if (item.stockId) {
+          const st = getStockItem(item.stockId);
+          if (st && st.current > 0) {
+            const amountToDeduct = item.deduct || 1;
+            st.current = Math.max(0, Number((st.current - amountToDeduct).toFixed(2)));
+            deductedCount++;
+          }
+        }
+      });
+
+      if (!appState.completedMealsToday.includes(mealId)) {
+        appState.completedMealsToday.push(mealId);
+      }
+
+      saveState();
+      renderMeals();
+      showToast(`${meal.title} registrada! Baixa efetuada em ${deductedCount} itens do estoque.`, "success");
+    }
+
+    function resetDailyMealsStatus() {
+      appState.completedMealsToday = [];
+      saveState();
+      renderMeals();
+      showToast("Status diário das refeições reiniciado.", "info");
+    }
+
+    // =========================================================================
+    // 7. MODAL DE SUBSTITUIÇÕES PROPORCIONAIS
+    // =========================================================================
+
+    function formatScaledAmount(baseAmount, multiplier, unit) {
+      const total = Number((baseAmount * multiplier).toFixed(1));
+      return `${total}${unit}`;
+    }
+
+    function scaleMeasureText(measure, multiplier) {
+      if (multiplier === 1) return measure;
+      // Multiplica números no início da medida caseira (ex: "1 col. sopa" x4 -> "4 col. sopa")
+      return measure.replace(/^(\d+(\.\d+)?)/, (match) => {
+        const num = parseFloat(match) * multiplier;
+        return Number.isInteger(num) ? num.toString() : num.toFixed(1);
+      });
+    }
+
+    function openSubstitutionModal(mealId, variationIndex, itemIndex) {
+      const meal = appState.meals.find((m) => m.id === mealId);
+      if (!meal) return;
+      const item = meal.variations[variationIndex].items[itemIndex];
+      const group = SUBSTITUTION_GROUPS[item.group];
+      if (!group) return;
+
+      activeSubModalContext = {
+        mealId,
+        variationIndex,
+        itemIndex,
+        groupId: item.group,
+        multiplier: item.multiplier || 1
+      };
+
+      document.getElementById("sub-modal-group-badge").textContent = group.name;
+      document.getElementById("sub-modal-portion-badge").textContent = `${item.multiplier}x porção (${meal.title})`;
+      document.getElementById("sub-modal-title").textContent = `Substituir: ${item.name}`;
+      document.getElementById("sub-modal-subtitle").textContent =
+        group.note || "Todas as opções abaixo têm equivalência nutricional para esta refeição.";
+      document.getElementById("sub-modal-search").value = "";
+
+      filterSubModalList();
+      openModal("sub-modal");
+    }
+
+    function filterSubModalList() {
+      if (!activeSubModalContext) return;
+      const { groupId, multiplier } = activeSubModalContext;
+      const group = SUBSTITUTION_GROUPS[groupId];
+      const query = document.getElementById("sub-modal-search").value.toLowerCase().trim();
+      const listEl = document.getElementById("sub-modal-list");
+
+      const filtered = group.items.filter((opt) => opt.name.toLowerCase().includes(query));
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<p class="text-center text-xs text-slate-400 py-8">Nenhuma opção encontrada para "${query}".</p>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered
+        .map((opt, idx) => {
+          const scaledWeight = formatScaledAmount(opt.amount, multiplier, opt.unit);
+          const scaledMeasure = scaleMeasureText(opt.measure, multiplier);
+          const stockItem = getStockItem(opt.stockId);
+          const hasStock = stockItem && stockItem.current > 0;
+
+          return `
+            <div class="p-3.5 rounded-xl border border-slate-200 hover:border-emerald-400 bg-white hover:bg-emerald-50/30 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-bold text-sm text-slate-800">${opt.name}</span>
+                  ${
+                    stockItem
+                      ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                          hasStock ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-700"
+                        }">
+                          ${hasStock ? `Em estoque (${stockItem.current}${stockItem.unit})` : "Zerado no estoque"}
+                        </span>`
+                      : ""
+                  }
+                </div>
+                <div class="text-xs text-slate-600 mt-1">
+                  <span class="font-bold text-emerald-700">${scaledWeight}</span>
+                  <span class="text-slate-400 mx-1">•</span>
+                  <span>${scaledMeasure}</span>
+                </div>
+              </div>
+
+              <button
+                onclick="applyFoodSubstitution('${opt.name.replace(/'/g, "\\'")}', '${scaledMeasure.replace(/'/g, "\\'")}', '${scaledWeight}', '${opt.stockId || ""}', ${opt.amount * multiplier})"
+                class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white text-xs font-semibold transition shrink-0 flex items-center justify-center gap-1.5"
+              >
+                <i class="fa-solid fa-check"></i>
+                <span>Trocar nesta refeição</span>
+              </button>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function applyFoodSubstitution(newName, scaledMeasure, scaledWeight, stockId, rawAmount) {
+      if (!activeSubModalContext) return;
+      const { mealId, variationIndex, itemIndex } = activeSubModalContext;
+      const meal = appState.meals.find((m) => m.id === mealId);
+      if (!meal) return;
+
+      const targetItem = meal.variations[variationIndex].items[itemIndex];
+      targetItem.name = newName;
+      targetItem.measure = `${scaledMeasure} (${scaledWeight})`;
+      targetItem.stockId = stockId || null;
+
+      // Estimar dedução proporcional no estoque
+      if (stockId) {
+        const st = getStockItem(stockId);
+        if (st) {
+          targetItem.deduct = st.unit === "und" ? 1 : Math.round(rawAmount);
+        }
+      }
+
+      saveState();
+      renderMeals();
+      closeModal("sub-modal");
+      showToast(`Substituído por "${newName}" em ${meal.title}!`, "success");
+    }
+
+    // =========================================================================
+    // 8. ABA 2: ESTOQUE (2 SEMANAS) & LISTA DE COMPRAS
+    // =========================================================================
+
+    function updateLowStockBadge() {
+      const lowCount = appState.stock.filter((item) => item.current / item.target < 0.25).length;
+      const badge = document.getElementById("nav-low-stock-badge");
+      if (lowCount > 0) {
+        badge.textContent = lowCount;
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+
+    function toggleLowStockFilter() {
+      onlyLowStockFilter = !onlyLowStockFilter;
+      const btn = document.getElementById("btn-filter-low");
+      if (onlyLowStockFilter) {
+        btn.classList.remove("bg-amber-50", "text-amber-800");
+        btn.classList.add("bg-amber-500", "text-slate-950", "border-amber-500");
+      } else {
+        btn.classList.add("bg-amber-50", "text-amber-800");
+        btn.classList.remove("bg-amber-500", "text-slate-950", "border-amber-500");
+      }
+      renderStock();
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderStock();
+    }
+
+    function renderStock() {
+      // 1. Atualizar Cards de Estatísticas
+      const total = appState.stock.length;
+      let ok = 0;
+      let low = 0;
+      let empty = 0;
+
+      appState.stock.forEach((item) => {
+        const ratio = item.target > 0 ? item.current / item.target : 1;
+        if (item.current <= 0) empty++;
+        else if (ratio < 0.25) low++;
+        else ok++;
+      });
+
+      document.getElementById("stat-total-items").textContent = total;
+      document.getElementById("stat-ok-items").textContent = ok;
+      document.getElementById("stat-low-items").textContent = low;
+      document.getElementById("stat-empty-items").textContent = empty;
+
+      // 2. Renderizar Pílulas de Categoria
+      const categories = ["Todas", ...new Set(appState.stock.map((i) => i.category))];
+      const pillsContainer = document.getElementById("stock-category-pills");
+      pillsContainer.innerHTML = categories
+        .map((cat) => {
+          const active = cat === selectedCategory;
+          return `
+            <button
+              onclick="selectCategory('${cat}')"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition border ${
+                active
+                  ? "bg-slate-900 text-white border-slate-900"
+                  : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+              }"
+            >
+              ${cat}
+            </button>
+          `;
+        })
+        .join("");
+
+      // 3. Filtrar Itens
+      const query = document.getElementById("stock-search-input").value.toLowerCase().trim();
+      const filtered = appState.stock.filter((item) => {
+        const matchCat = selectedCategory === "Todas" || item.category === selectedCategory;
+        const matchSearch = item.name.toLowerCase().includes(query);
+        const matchLow = !onlyLowStockFilter || item.current / item.target < 0.25;
+        return matchCat && matchSearch && matchLow;
+      });
+
+      // 4. Renderizar Grid de Estoque
+      const container = document.getElementById("stock-items-container");
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl p-10 text-center border border-slate-200">
+            <i class="fa-solid fa-box-open text-3xl text-slate-300 mb-2"></i>
+            <p class="text-sm font-semibold text-slate-600">Nenhum item encontrado com os filtros atuais.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered
+        .map((item) => {
+          const ratio = item.target > 0 ? item.current / item.target : 0;
+          const pct = Math.min(100, Math.round(ratio * 100));
+
+          let barColor = "bg-emerald-500";
+          let statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">OK</span>`;
+          let borderClass = "border-slate-200/90";
+
+          if (item.current <= 0) {
+            barColor = "bg-rose-500";
+            statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Zerado</span>`;
+            borderClass = "border-rose-300 bg-rose-50/10";
+          } else if (ratio < 0.25) {
+            barColor = "bg-amber-500";
+            statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Acabando</span>`;
+            borderClass = "border-amber-300 bg-amber-50/10";
+          }
+
+          return `
+            <div class="bg-white rounded-2xl p-4 border ${borderClass} shadow-xs flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">${item.category}</span>
+                    <h4 class="font-bold text-sm text-slate-800 leading-snug">${item.name}</h4>
+                  </div>
+                  ${statusBadge}
+                </div>
+
+                <!-- Barra de Progresso -->
+                <div class="mt-3">
+                  <div class="flex justify-between text-xs mb-1">
+                    <span class="font-bold text-slate-700">${item.current} ${item.unit}</span>
+                    <span class="text-slate-400">Meta 2 sem: ${item.target} ${item.unit}</span>
+                  </div>
+                  <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Controles Rápidos (- / input / + / Repor) -->
+              <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1">
+                  <button
+                    onclick="adjustStockItem('${item.id}', -${item.step})"
+                    class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center transition active:scale-95"
+                    title="Diminuir ${item.step} ${item.unit}"
+                  >
+                    <i class="fa-solid fa-minus"></i>
+                  </button>
+
+                  <input
+                    type="number"
+                    value="${item.current}"
+                    min="0"
+                    step="any"
+                    onchange="setStockItemDirect('${item.id}', this.value)"
+                    class="w-16 text-center py-1 rounded-lg border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  />
+
+                  <button
+                    onclick="adjustStockItem('${item.id}', ${item.step})"
+                    class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs flex items-center justify-center transition active:scale-95"
+                    title="Aumentar ${item.step} ${item.unit}"
+                  >
+                    <i class="fa-solid fa-plus"></i>
+                  </button>
+                </div>
+
+                <button
+                  onclick="refillStockItem('${item.id}')"
+                  class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 transition"
+                  title="Completar para 2 semanas"
+                >
+                  Completar 2 sem
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    function adjustStockItem(id, delta) {
+      const item = getStockItem(id);
+      if (!item) return;
+      item.current = Math.max(0, Number((item.current + delta).toFixed(2)));
+      saveState();
+      renderStock();
+    }
+
+    function setStockItemDirect(id, rawVal) {
+      const item = getStockItem(id);
+      if (!item) return;
+      const val = parseFloat(rawVal);
+      item.current = isNaN(val) || val < 0 ? 0 : Number(val.toFixed(2));
+      saveState();
+      renderStock();
+    }
+
+    function refillStockItem(id) {
+      const item = getStockItem(id);
+      if (!item) return;
+      item.current = item.target;
+      saveState();
+      renderStock();
+      showToast(`${item.name} completado para ${item.target} ${item.unit}!`, "success");
+    }
+
+    function openNewStockItemModal() {
+      document.getElementById("new-item-name").value = "";
+      openModal("new-item-modal");
+    }
+
+    function saveNewStockItem(e) {
+      e.preventDefault();
+      const name = document.getElementById("new-item-name").value.trim();
+      const category = document.getElementById("new-item-cat").value;
+      const unit = document.getElementById("new-item-unit").value;
+      const current = parseFloat(document.getElementById("new-item-current").value) || 0;
+      const target = parseFloat(document.getElementById("new-item-target").value) || 1;
+
+      const stepMap = { g: 100, ml: 200, und: 1, fatias: 2, maços: 1, bandejas: 1 };
+
+      appState.stock.push({
+        id: "custom_" + Date.now(),
+        name,
+        category,
+        current,
+        target,
+        unit,
+        step: stepMap[unit] || 1
+      });
+
+      saveState();
+      renderStock();
+      closeModal("new-item-modal");
+      showToast(`"${name}" adicionado ao estoque!`, "success");
+    }
+
+    // =========================================================================
+    // 9. LISTA DE COMPRAS AUTOMÁTICA & EXPORTAÇÃO WHATSAPP
+    // =========================================================================
+
+    function openShoppingListModal() {
+      setShoppingMode("missing");
+      openModal("shopping-modal");
+    }
+
+    function setShoppingMode(mode) {
+      shoppingModalMode = mode;
+      const btnMissing = document.getElementById("shop-mode-missing");
+      const btnFull = document.getElementById("shop-mode-full");
+
+      if (mode === "missing") {
+        btnMissing.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white transition";
+        btnFull.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 transition";
+      } else {
+        btnFull.className = "px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white transition";
+        btnMissing.className = "px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 transition";
+      }
+
+      renderShoppingListModal();
+    }
+
+    function getShoppingItemsList() {
+      if (shoppingModalMode === "full") {
+        return appState.stock.map((item) => ({
+          name: item.name,
+          category: item.category,
+          buyQty: item.target,
+          unit: item.unit
+        }));
+      }
+
+      // Modo 'missing': itens abaixo de 50% da meta ou zerados, calculando quanto falta para 2 semanas
+      return appState.stock
+        .filter((item) => item.current < item.target * 0.5 || item.current === 0)
+        .map((item) => ({
+          name: item.name,
+          category: item.category,
+          buyQty: Number((item.target - item.current).toFixed(1)),
+          unit: item.unit
+        }));
+    }
+
+    function renderShoppingListModal() {
+      const items = getShoppingItemsList();
+      const body = document.getElementById("shopping-list-body");
+      document.getElementById("shopping-count-label").textContent = `${items.length} itens`;
+
+      if (items.length === 0) {
+        body.innerHTML = `
+          <div class="text-center py-10 space-y-2">
+            <i class="fa-solid fa-circle-check text-4xl text-emerald-500"></i>
+            <p class="font-bold text-slate-700">Seu estoque está bem abastecido!</p>
+            <p class="text-xs text-slate-500">Nenhum item está abaixo de 50% da meta de 2 semanas. Clique em "Lista completa" para ver tudo.</p>
+          </div>
+        `;
+        return;
+      }
+
+      body.innerHTML = items
+        .map(
+          (item) => `
+          <div class="flex items-center justify-between py-2 px-3 rounded-xl bg-slate-50 border border-slate-200/70">
+            <div>
+              <span class="font-semibold text-slate-800 text-xs sm:text-sm">${item.name}</span>
+              <span class="block text-[10px] text-slate-400">${item.category}</span>
+            </div>
+            <span class="font-bold text-xs sm:text-sm text-emerald-700 bg-emerald-100/80 px-2.5 py-1 rounded-lg">
+              ${item.buyQty} ${item.unit}
+            </span>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    function copyShoppingListWhatsApp() {
+      const items = getShoppingItemsList();
+      if (items.length === 0) {
+        showToast("Não há itens pendentes para copiar.", "warning");
+        return;
+      }
+
+      const headerTitle =
+        shoppingModalMode === "missing"
+          ? "*LISTA DE COMPRAS - REPOSIÇÃO DIETA*"
+          : "*LISTA DE COMPRAS - DIETA (2 SEMANAS)*";
+
+      const lines = [headerTitle, ""];
+      items.forEach((item) => {
+        lines.push(`• ${item.name}: ${item.buyQty} ${item.unit}`);
+      });
+
+      const finalText = lines.join("\n");
+
+      // Copiar usando textarea + document.execCommand('copy') para compatibilidade garantida em iframes
+      const textArea = document.createElement("textarea");
+      textArea.value = finalText;
+      textArea.style.position = "fixed";
+      textArea.style.left = "-9999px";
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand("copy");
+        showToast("Lista copiada em tópicos! Pronta para colar no WhatsApp.", "success");
+      } catch (err) {
+        showToast("Não foi possível copiar automaticamente.", "warning");
+      }
+      document.body.removeChild(textArea);
+    }
+
+    // =========================================================================
+    // 10. ABA 3: CONVERSOR CRU ↔ COZIDO & RECEITAS OFICIAIS
+    // =========================================================================
+
+    function updateConverter() {
+      const food = document.getElementById("conv-food").value;
+      const cooked = parseFloat(document.getElementById("conv-cooked-input").value) || 0;
+
+      // Fatores médios de cocção (Peso Cozido / Peso Cru)
+      const factors = {
+        frango: 0.72,     // Perde ~28% de água ao grelhar
+        carne: 0.70,      // Perde ~30% de água ao grelhar/refogar
+        tilapia: 0.78,    // Perde ~22% de água
+        arroz: 2.50,      // Absorve água (rende 2.5x)
+        macarrao: 2.20,   // Absorve água (rende 2.2x)
+        feijao: 2.10,     // Absorve água (rende 2.1x)
+        batatadoce: 0.90  // Pequena variação no cozimento
+      };
+
+      const factor = factors[food] || 1;
+      const rawWeight = Math.round(cooked / factor);
+      document.getElementById("conv-raw-result").textContent = `${rawWeight} g`;
+    }
+
+    function renderRecipes() {
+      const grid = document.getElementById("recipes-grid");
+      grid.innerHTML = OFFICIAL_RECIPES.map((rec) => {
+        // Verificar ingredientes no estoque
+        let missing = [];
+        rec.ingredients.forEach((ing) => {
+          if (ing.stockId) {
+            const st = getStockItem(ing.stockId);
+            if (!st || st.current <= 0) missing.push(st ? st.name : ing.text);
+          }
+        });
+
+        const allAvailable = missing.length === 0;
+
+        const ingredientsHTML = rec.ingredients
+          .map((ing) => {
+            const st = getStockItem(ing.stockId);
+            let dot = "bg-slate-300";
+            if (st) dot = st.current > 0 ? "bg-emerald-500" : "bg-rose-500";
+
+            return `
+              <li class="flex items-start gap-2 text-xs text-slate-700">
+                <span class="w-2 h-2 rounded-full ${dot} mt-1.5 shrink-0"></span>
+                <span>${ing.text}</span>
+              </li>
+            `;
+          })
+          .join("");
+
+        const stepsHTML = rec.steps
+          .map(
+            (step, idx) => `
+            <li class="flex items-start gap-2 text-xs text-slate-600">
+              <span class="font-bold text-emerald-700">${idx + 1}.</span>
+              <span>${step}</span>
+            </li>
+          `
+          )
+          .join("");
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs flex flex-col justify-between overflow-hidden">
+            <div>
+              <div class="p-4 bg-slate-900 text-white">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">
+                    ${rec.tag}
+                  </span>
+                  <span class="text-[11px] text-slate-400">
+                    <i class="fa-regular fa-clock mr-1"></i>${rec.time} • ${rec.yield}
+                  </span>
+                </div>
+                <h3 class="font-bold text-base">${rec.title}</h3>
+                <p class="text-[11px] text-slate-400 mt-0.5">${rec.author}</p>
+              </div>
+
+              <div class="p-4 space-y-4">
+                <div>
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Ingredientes</h4>
+                  <ul class="space-y-1.5">${ingredientsHTML}</ul>
+                </div>
+
+                <div class="pt-3 border-t border-slate-100">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Modo de Preparo</h4>
+                  <ol class="space-y-1.5">${stepsHTML}</ol>
+                </div>
+              </div>
+            </div>
+
+            <div class="px-4 py-3 bg-slate-50 border-t border-slate-200/70 flex items-center justify-between">
+              <span class="text-xs font-semibold ${allAvailable ? "text-emerald-700" : "text-amber-700"}">
+                ${
+                  allAvailable
+                    ? '<i class="fa-solid fa-circle-check mr-1"></i>Ingredientes disponíveis no estoque'
+                    : `<i class="fa-solid fa-triangle-exclamation mr-1"></i>Falta: ${missing.join(", ")}`
+                }
+              </span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 11. BACKUP JSON (EXPORTAR / IMPORTAR / RESTAURAR PADRÃO)
+    // =========================================================================
+
+    function exportData() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `nutristock-hugo-crispim-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup JSON exportado com sucesso!", "success");
+    }
+
+    function triggerImport() {
+      document.getElementById("import-file-input").click();
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported && imported.stock && imported.meals) {
+            appState = imported;
+            saveState();
+            renderWater();
+            switchTab(currentTab);
+            showToast("Backup restaurado com sucesso!", "success");
+          } else {
+            showToast("Arquivo JSON inválido.", "warning");
+          }
+        } catch (err) {
+          showToast("Erro ao ler o arquivo de backup.", "warning");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    function openResetConfirm() {
+      document.getElementById("dialog-title").textContent = "Restaurar Padrão de 2 Semanas";
+      document.getElementById("dialog-message").textContent =
+        "Isso reabastecerá todo o estoque para a meta inicial de 14 dias e restaurará as refeições originais. Deseja continuar?";
+      document.getElementById("dialog-input-wrapper").classList.add("hidden");
+
+      const confirmBtn = document.getElementById("dialog-confirm-btn");
+      confirmBtn.onclick = () => {
+        appState = {
+          waterCurrent: 0,
+          waterGoal: 3000,
+          completedMealsToday: [],
+          lastActiveDate: new Date().toLocaleDateString("pt-BR"),
+          meals: JSON.parse(JSON.stringify(DEFAULT_MEALS)),
+          stock: JSON.parse(JSON.stringify(DEFAULT_STOCK))
+        };
+        saveState();
+        renderWater();
+        switchTab(currentTab);
+        closeModal("dialog-modal");
+        showToast("Estoque e plano restaurados para o padrão!", "success");
+      };
+      openModal("dialog-modal");
+    }
+
+    // =========================================================================
+    // 12. INICIALIZAÇÃO DA PÁGINA
+    // =========================================================================
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      updateLowStockBadge();
+      renderWater();
+      renderMeals();
+      updateConverter();
+    });
+  </script>
+</body>
+</html>
